@@ -13,6 +13,7 @@ use App\Http\Controllers\LaporanKejadianPublikController;
 use App\Http\Controllers\PengungsiController;
 use App\Http\Controllers\StokPoskoController;
 use App\Http\Controllers\FasilitasPoskoController;
+use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 
 Route::redirect('/', '/posko');
@@ -27,7 +28,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
-Route::get('/dasbor', fn () => view('dashboard'))
+Route::get('/dasbor', DashboardController::class)
     ->middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])
     ->name('dasbor');
 
