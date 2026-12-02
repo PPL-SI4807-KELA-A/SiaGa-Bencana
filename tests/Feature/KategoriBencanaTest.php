@@ -100,4 +100,21 @@ class KategoriBencanaTest extends TestCase
 
         $this->get(route('kategori-bencana.index'))->assertRedirect();
     }
+
+    public function test_judul_halaman_kategori_index_create_dan_edit(): void
+    {
+        $k = KategoriBencana::create(['nama' => 'Banjir', 'aktif' => true]);
+
+        $this->get(route('kategori-bencana.index'))
+            ->assertOk()
+            ->assertSee('<title>Kategori Bencana - SiaGa Bencana</title>', false);
+
+        $this->get(route('kategori-bencana.create'))
+            ->assertOk()
+            ->assertSee('<title>Tambah Kategori Bencana - SiaGa Bencana</title>', false);
+
+        $this->get(route('kategori-bencana.edit', $k))
+            ->assertOk()
+            ->assertSee('<title>Ubah Kategori Bencana - SiaGa Bencana</title>', false);
+    }
 }
