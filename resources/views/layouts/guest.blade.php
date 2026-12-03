@@ -69,7 +69,7 @@
         ['key' => 'posko-aktif', 'label' => 'Posko Aktif', 'route' => 'posko.publik'],
         ['key' => 'lapor-kejadian', 'label' => 'Lapor Kejadian', 'route' => 'laporan-kejadian.publik.create'],
         ['key' => 'ajukan-permintaan', 'label' => 'Ajukan Permintaan', 'route' => 'permintaan-mendesak.create'],
-        ['key' => 'pengumuman', 'label' => 'Pengumuman', 'route' => null],
+        ['key' => 'pengumuman', 'label' => 'Pengumuman', 'route' => 'pengumuman-publik.index'],
         ['key' => 'kontak', 'label' => 'Kontak Layanan', 'route' => null],
     ];
     $menuAktif = trim($__env->yieldContent('menu_aktif'));
