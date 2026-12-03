@@ -179,7 +179,7 @@
         'Wilayah & Posko' => [
             ['key' => 'wilayah', 'label' => 'Wilayah Terdampak', 'icon' => 'bi-geo-alt', 'route' => 'wilayah-terdampak.index', 'hanya_admin' => true],
             ['key' => 'posko', 'label' => 'Data Posko', 'icon' => 'bi-house-door', 'route' => 'posko.index', 'hanya_admin' => true],
-            ['key' => 'fasilitas', 'label' => 'Fasilitas Posko', 'icon' => 'bi-building', 'route' => null, 'hanya_admin' => true],
+            ['key' => 'fasilitas', 'label' => 'Fasilitas Posko', 'icon' => 'bi-building', 'route' => 'fasilitas-posko.index'],
             ['key' => 'pengungsi', 'label' => 'Data Pengungsi', 'icon' => 'bi-people', 'route' => 'pengungsi.index'],
         ],
         'Logistik' => [
