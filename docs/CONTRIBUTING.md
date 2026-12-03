@@ -84,6 +84,8 @@ Sejak PR `CHORE: Login dan Dashboard Monitoring`, aplikasi memakai login untuk p
 3. Buka fitur di browser dengan peran yang sesuai: tambah, ubah, hapus, validasi gagal, dan pesan sukses. Untuk halaman warga, uji dalam keadaan belum login.
 4. Tulis di deskripsi PR peran apa yang dipakai dan langkah apa yang sudah diuji.
 
+Setiap PIC wajib menambahkan test Laravel Dusk di `tests/Browser` untuk PBI Sprint 2 yang dikerjakannya, di dalam PR PBI tersebut. Test Dusk dijalankan secara lokal dan tidak dijalankan di GitHub Actions.
+
 ## Pull Request dan merge
 
 - Buat PR dari branch sendiri ke `main` setiap satu PBI (atau satu bagian CRUD) selesai. Jangan menunggu semua PBI selesai baru membuat PR.
@@ -95,6 +97,7 @@ Sejak PR `CHORE: Login dan Dashboard Monitoring`, aplikasi memakai login untuk p
   | --- | --- | --- |
   | `CHORE: Aturan Kontribusi dan Validasi Repository` | `dhafa` | Hanya `docs/`, `.github/`, dan `README.md` |
   | `CHORE: Login dan Dashboard Monitoring` | `dhafa` | File aplikasi untuk login/logout dan Dashboard Monitoring |
+  | `CHORE: Setup Laravel Dusk` | `dhafa` | Instalasi Laravel Dusk, panduan Dusk, dan test Dusk untuk login, logout, dan dasbor |
   | `CHORE: Layout Bersama` | `arkan` | File aplikasi untuk layout Blade dan Bootstrap bersama |
 
   Aturan file terbatas (`.env`, workflow, dan `StokService`) tetap berlaku untuk PR CHORE.
