@@ -15,6 +15,8 @@ use App\Http\Controllers\StokPoskoController;
 use App\Http\Controllers\FasilitasPoskoController;
 use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
+use App\Http\Controllers\PengumumanController;
+use App\Http\Controllers\PengumumanPublikController;
 
 Route::redirect('/', '/posko');
 
@@ -151,3 +153,13 @@ Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function ()
         Route::delete('/{stokPosko}', [StokPoskoController::class, 'destroy'])->name('destroy');
     });
 });
+
+// DAHIF-13
+Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
+    Route::resource('admin/pengumuman', PengumumanController::class)
+        ->except(['show'])
+        ->parameters(['pengumuman' => 'pengumuman'])
+        ->names('pengumuman');
+});
+Route::get('/pengumuman', [PengumumanPublikController::class, 'index'])
+    ->name('pengumuman-publik.index');

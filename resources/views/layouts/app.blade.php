@@ -199,7 +199,7 @@
             ['key' => 'verifikasi', 'label' => 'Verifikasi Laporan', 'icon' => 'bi-patch-check', 'route' => null, 'badge' => $badgeVerifikasi, 'hanya_admin' => true],
         ],
         'Informasi Publik' => [
-            ['key' => 'pengumuman', 'label' => 'Pengumuman', 'icon' => 'bi-newspaper', 'route' => null, 'hanya_admin' => true],
+            ['key' => 'pengumuman', 'label' => 'Pengumuman', 'icon' => 'bi-newspaper', 'route' => 'pengumuman.index', 'hanya_admin' => true],
             ['key' => 'kontak', 'label' => 'Kontak Layanan', 'icon' => 'bi-telephone', 'route' => null, 'hanya_admin' => true],
         ],
         'Sistem' => [
