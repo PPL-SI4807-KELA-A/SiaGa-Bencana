@@ -55,6 +55,17 @@ class PermintaanMendesakTest extends TestCase
             ->assertDontSee('Posko Nonaktif');
     }
 
+    public function test_create_form_omits_active_posko_that_is_not_operating(): void
+    {
+        $poskoBeroperasi = $this->buatPosko('Posko Beroperasi');
+        $this->buatPosko('Posko Tidak Beroperasi', true, 'Tidak Beroperasi');
+
+        $this->get(route('permintaan-mendesak.create'))
+            ->assertOk()
+            ->assertSee($poskoBeroperasi->nama_posko)
+            ->assertDontSee('Posko Tidak Beroperasi');
+    }
+
     public function test_edit_form_keeps_existing_inactive_posko_available(): void
     {
         $this->buatPosko('Posko Lama', false);
@@ -144,6 +155,58 @@ class PermintaanMendesakTest extends TestCase
         ]);
     }
 
+    public function test_active_but_not_operating_posko_is_rejected_for_new_request(): void
+    {
+        $this->buatPosko('Posko Tidak Beroperasi', true, 'Tidak Beroperasi');
+
+        $this->from(route('permintaan-mendesak.create'))
+            ->post(route('permintaan-mendesak.store'), $this->validData([
+                'posko' => 'Posko Tidak Beroperasi',
+            ]))
+            ->assertRedirect(route('permintaan-mendesak.create'))
+            ->assertSessionHasErrors('posko');
+
+        $this->assertDatabaseCount('permintaan_mendesak', 0);
+    }
+
+    public function test_active_but_not_operating_posko_is_rejected_when_changing_posko_on_update(): void
+    {
+        $this->buatPosko('Posko Beroperasi');
+        $this->buatPosko('Posko Tidak Beroperasi', true, 'Tidak Beroperasi');
+        $permintaan = PermintaanMendesak::create($this->validData(['posko' => 'Posko Beroperasi']));
+
+        $this->from(route('permintaan-mendesak.edit', $permintaan))
+            ->put(route('permintaan-mendesak.update', $permintaan), $this->validData([
+                'posko' => 'Posko Tidak Beroperasi',
+            ]))
+            ->assertRedirect(route('permintaan-mendesak.edit', $permintaan))
+            ->assertSessionHasErrors('posko');
+
+        $this->assertDatabaseHas('permintaan_mendesak', [
+            'kode_pelacakan' => $permintaan->kode_pelacakan,
+            'posko' => 'Posko Beroperasi',
+        ]);
+    }
+
+    public function test_existing_non_operating_posko_can_be_kept_during_update(): void
+    {
+        $this->buatPosko('Posko Lama', true, 'Tidak Beroperasi');
+        $permintaan = PermintaanMendesak::create($this->validData(['posko' => 'Posko Lama']));
+
+        $this->put(route('permintaan-mendesak.update', $permintaan), $this->validData([
+            'jenis_kebutuhan' => 'Air minum',
+            'posko' => 'Posko Lama',
+        ]))
+            ->assertRedirect(route('permintaan-mendesak.show', $permintaan))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('permintaan_mendesak', [
+            'kode_pelacakan' => $permintaan->kode_pelacakan,
+            'posko' => 'Posko Lama',
+            'jenis_kebutuhan' => 'Air minum',
+        ]);
+    }
+
     public function test_request_can_be_cancelled_while_submitted(): void
     {
         $permintaan = PermintaanMendesak::create($this->validData());
@@ -204,7 +267,7 @@ class PermintaanMendesakTest extends TestCase
         ], $overrides);
     }
 
-    private function buatPosko(string $nama, bool $aktif = true): Posko
+    private function buatPosko(string $nama, bool $aktif = true, string $statusOperasional = 'Beroperasi'): Posko
     {
         $posko = Posko::create([
             'nama_posko' => $nama,
@@ -219,8 +282,10 @@ class PermintaanMendesakTest extends TestCase
 
         if (! $aktif) {
             $posko->is_aktif = false;
-            $posko->save();
         }
+
+        $posko->status_operasional = $statusOperasional;
+        $posko->save();
 
         return $posko->refresh();
     }

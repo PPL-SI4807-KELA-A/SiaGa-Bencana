@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PermintaanMendesakRequest;
 use App\Models\PermintaanMendesak;
-use App\Models\Posko;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -105,13 +104,12 @@ class PermintaanMendesakController extends Controller
 
     private function daftarPoskoAktif(?PermintaanMendesak $permintaan = null)
     {
-        $daftarPosko = Posko::query()
-            ->where('is_aktif', true)
+        $daftarPosko = PermintaanMendesak::poskoAktifBeroperasiQuery()
             ->orderBy('nama_posko')
             ->pluck('nama_posko');
 
         if ($permintaan?->posko !== null && ! $daftarPosko->containsStrict($permintaan->posko)) {
-            // Pertahankan pilihan lama yang nonaktif saat edit; request hanya akan menerima nilai lama ini.
+            // Pertahankan pilihan lama yang tidak memenuhi syarat saat edit; request hanya akan menerima nilai lama ini.
             $daftarPosko->push($permintaan->posko);
         }
 
