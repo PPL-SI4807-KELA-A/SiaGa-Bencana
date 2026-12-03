@@ -13,6 +13,7 @@ use App\Http\Controllers\LaporanKejadianPublikController;
 use App\Http\Controllers\PengungsiController;
 use App\Http\Controllers\StokPoskoController;
 use App\Http\Controllers\FasilitasPoskoController;
+use App\Http\Controllers\PenerimaanLogistikController;
 use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
@@ -152,6 +153,14 @@ Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function ()
         Route::patch('/{stokPosko}', [StokPoskoController::class, 'update'])->name('update');
         Route::delete('/{stokPosko}', [StokPoskoController::class, 'destroy'])->name('destroy');
     });
+});
+
+// DAHIF-15
+Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
+    Route::get('relawan/penerimaan-logistik', [PenerimaanLogistikController::class, 'index'])
+        ->name('penerimaan-logistik.index');
+    Route::post('relawan/penerimaan-logistik', [PenerimaanLogistikController::class, 'store'])
+        ->name('penerimaan-logistik.store');
 });
 
 // DAHIF-13
