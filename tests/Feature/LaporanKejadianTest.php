@@ -88,19 +88,65 @@ class LaporanKejadianTest extends TestCase
             ->assertSessionHasErrors('kategori_bencana_id');
     }
 
-    public function test_kontak_hanya_angka_8_sampai_15_digit(): void
+    public function test_kontak_menerima_plus_opsional_lalu_8_sampai_15_digit(): void
     {
-        foreach (['08122abc4578', '0812-2045-7781', '1234567', '1234567890123456'] as $salah) {
-            $this->post(route('laporan-kejadian.publik.store'), $this->data(['kontak_pelapor' => $salah]))
-                ->assertSessionHasErrors('kontak_pelapor');
-        }
+    $salah = [
+        '08122abc4578',        // ada huruf
+        '0812-2045-7781',      // ada tanda hubung
+        '+62 8122045778',      // ada spasi
+        '1234567',             // 7 digit
+        '1234567890123456',    // 16 digit
+        '+1234567',            // + dengan 7 digit
+        '+1234567890123456',   // + dengan 16 digit
+        '++6281220457781',     // plus ganda
+        '6281220457+781',      // plus bukan di awal
+        '6281220457781+',      // plus di akhir
+        '+',                   // hanya plus
+    ];
 
-        foreach (['12345678', '123456789012345'] as $benar) {
-            $this->post(route('laporan-kejadian.publik.store'), $this->data(['kontak_pelapor' => $benar]))
-                ->assertSessionHasNoErrors();
-        }
+    foreach ($salah as $kontak) {
+        $this->post(route('laporan-kejadian.publik.store'), $this->data(['kontak_pelapor' => $kontak]))
+            ->assertSessionHasErrors('kontak_pelapor');
     }
 
+    $benar = [
+        '12345678',            // 8 digit
+        '123456789012345',     // 15 digit
+        '081220457781',
+        '+12345678',           // + dengan 8 digit
+        '+6281220457781',
+        '+123456789012345',    // + dengan 15 digit
+    ];
+
+    foreach ($benar as $kontak) {
+        $this->post(route('laporan-kejadian.publik.store'), $this->data(['kontak_pelapor' => $kontak]))
+            ->assertSessionHasNoErrors();
+    }
+
+    $this->assertDatabaseHas('laporan_kejadian', ['kontak_pelapor' => '+6281220457781']);
+    }
+
+    public function test_formulir_menampilkan_aturan_kontak_yang_sama_dengan_server(): void
+    {
+    $this->get(route('laporan-kejadian.publik.create'))
+        ->assertOk()
+        ->assertSee('pattern="\+?[0-9]{8,15}"', false)
+        ->assertSee('maxlength="16"', false)
+        ->assertSee('Boleh diawali tanda +');
+    }
+    public function test_judul_halaman_laporan_admin_index_dan_detail(): void
+    {
+    $this->loginAdmin();
+    $laporan = $this->buatLaporan();
+
+    $this->get(route('laporan-kejadian.index'))
+        ->assertOk()
+        ->assertSee('<title>Laporan Kejadian - SiaGa Bencana</title>', false);
+
+    $this->get(route('laporan-kejadian.show', $laporan->id))
+        ->assertOk()
+        ->assertSee('<title>Detail Laporan Kejadian - SiaGa Bencana</title>', false);
+    }
     public function test_ketinggian_air_hanya_disimpan_untuk_kategori_banjir(): void
     {
         $banjir = $this->kategori(true, 'Banjir');

@@ -34,7 +34,8 @@ class LaporanKejadianRequest extends FormRequest
             'ketinggian_air' => ['nullable', 'string', 'max:50'],
             'deskripsi' => ['required', 'string'],
             'nama_pelapor' => ['nullable', 'string', 'max:100'],
-            'kontak_pelapor' => ['required', 'digits_between:8,15'],
+            // Tanda + opsional hanya di awal, lalu 8 sampai 15 digit angka.
+            'kontak_pelapor' => ['required', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
             'foto' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
         ];
     }
@@ -49,7 +50,7 @@ class LaporanKejadianRequest extends FormRequest
             'lokasi.required' => 'Lokasi wajib diisi.',
             'deskripsi.required' => 'Deskripsi kondisi wajib diisi.',
             'kontak_pelapor.required' => 'Kontak pelapor wajib diisi.',
-            'kontak_pelapor.digits_between' => 'Kontak pelapor hanya boleh berisi angka, 8 sampai 15 digit.',
+            'kontak_pelapor.regex' => 'Kontak pelapor harus berupa angka 8 sampai 15 digit, boleh diawali tanda +.',
             'foto.mimes' => 'Foto harus berformat JPG atau PNG.',
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ];

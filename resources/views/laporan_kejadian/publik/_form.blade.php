@@ -83,13 +83,11 @@
 
     <div class="col-md-6 mb-3">
         <label class="form-label">Kontak pelapor (nomor HP) <span class="text-danger">*</span></label>
-        <input type="text" name="kontak_pelapor" inputmode="numeric"
-               pattern="[0-9]{8,15}" minlength="8" maxlength="15"
-               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-               placeholder="Contoh: 081220457781"
+        <input type="text" name="kontak_pelapor" id="kontak_pelapor" inputmode="tel"
+               pattern="\+?[0-9]{8,15}" minlength="8" maxlength="16" autocomplete="tel"
                class="form-control @error('kontak_pelapor') is-invalid @enderror"
                value="{{ old('kontak_pelapor', $l->kontak_pelapor ?? '') }}">
-        <small class="text-muted">Hanya angka, 8 sampai 15 digit.</small>
+        <small class="text-muted">Hanya angka, 8 sampai 15 digit. Boleh diawali tanda +.</small>
         @error('kontak_pelapor')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     </div>
 </div>
@@ -99,6 +97,7 @@
         var pilih = document.getElementById('kategori_bencana_id');
         var wrap = document.getElementById('wrap-ketinggian');
         var isian = document.getElementById('ketinggian_air');
+        var kontak = document.getElementById('kontak_pelapor');
 
         function ubah() {
             var opsi = pilih.options[pilih.selectedIndex];
@@ -106,6 +105,14 @@
             wrap.style.display = banjir ? '' : 'none';
             if (!banjir) { isian.value = ''; }
         }
+
+        // Hanya angka, tanda + boleh di awal saja.
+        kontak.addEventListener('input', function () {
+            var v = this.value.replace(/[^0-9+]/g, '');
+            this.value = v.charAt(0) === '+'
+                ? '+' + v.slice(1).replace(/\+/g, '')
+                : v.replace(/\+/g, '');
+        });
 
         pilih.addEventListener('change', ubah);
         ubah();
