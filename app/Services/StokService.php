@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\StokPosko;
+use App\Models\PenerimaanLogistik;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class StokService
 {
+    private const MAKSIMUM_STOK = 4294967295;
+
     public function tambahBarang(array $data): StokPosko
     {
         $payload = Arr::only($data, [
@@ -45,6 +48,47 @@ class StokService
         $stok->update(['batas_minimum' => $batasMinimum]);
 
         return $stok;
+    }
+
+    public function terimaLogistik(StokPosko $stok, array $data): PenerimaanLogistik
+    {
+        $jumlah = (int) ($data['jumlah'] ?? 0);
+        $poskoId = (int) ($data['posko_id'] ?? 0);
+
+        if ($jumlah < 1) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Jumlah penerimaan minimal 1.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($stok, $data, $jumlah, $poskoId): PenerimaanLogistik {
+            $stokTerkini = StokPosko::query()
+                ->lockForUpdate()
+                ->findOrFail($stok->getKey());
+
+            if ($stokTerkini->posko_id !== $poskoId) {
+                throw ValidationException::withMessages([
+                    'stok_posko_id' => 'Barang stok tidak tersedia di posko Anda.',
+                ]);
+            }
+
+            if ($stokTerkini->jumlah_stok > self::MAKSIMUM_STOK - $jumlah) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Jumlah penerimaan melebihi kapasitas stok yang dapat disimpan.',
+                ]);
+            }
+
+            $stokTerkini->jumlah_stok += $jumlah;
+            $stokTerkini->memiliki_transaksi = true;
+            $stokTerkini->save();
+
+            return PenerimaanLogistik::create([
+                'posko_id' => $poskoId,
+                'stok_posko_id' => $stokTerkini->getKey(),
+                'sumber_bantuan_id' => (int) $data['sumber_bantuan_id'],
+                'jumlah' => $jumlah,
+            ]);
+        });
     }
 
     /** Hapus barang dari daftar stok, hanya jika belum ada transaksi. */
