@@ -11,7 +11,7 @@
         <h2 class="h4 mt-3 mb-2">403 - Akses Ditolak</h2>
         <p class="text-muted mb-4">{{ $exception->getMessage() ?: 'Anda tidak memiliki akses ke halaman ini.' }}</p>
         <a href="{{ auth()->check() ? route('dasbor') : route('posko.publik') }}" class="btn btn-sg">
-            <i class="bi bi-arrow-left me-1"></i> Kembali
+            <i class="bi bi-arrow-left me-1"></i> {{ auth()->check() ? 'Kembali ke Dasbor' : 'Kembali' }}
         </a>
     </div>
 @endsection

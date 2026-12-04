@@ -29,13 +29,14 @@ class LayoutBersamaTest extends TestCase
             ->assertSee(route('kategori-bencana.index'));
     }
 
-    public function test_relawan_ke_halaman_admin_mendapat_403_dengan_tombol_kembali(): void
-    {
-        $this->actingAs(User::factory()->relawanPosko(1)->create())
-            ->get(route('barang.index'))
-            ->assertForbidden()
-            ->assertSee('Kembali');
-    }
+    public function test_relawan_ke_halaman_admin_mendapat_403_dengan_tombol_kembali_ke_dasbor(): void
+{
+    $this->actingAs(User::factory()->relawanPosko(1)->create())
+        ->get(route('barang.index'))
+        ->assertForbidden()
+        ->assertSee('Kembali ke Dasbor')
+        ->assertSee(route('dasbor'), false);
+}
 
     public function test_tamu_tidak_melihat_label_admin_bpbd(): void
     {
