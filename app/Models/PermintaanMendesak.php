@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,17 @@ class PermintaanMendesak extends Model
     public function getRouteKeyName(): string
     {
         return 'kode_pelacakan';
+    }
+
+    /**
+     * Query posko yang boleh dipilih untuk permintaan baru atau perubahan posko.
+     * Hanya membaca tabel posko dan tidak membuat relasi maupun foreign key.
+     */
+    public static function poskoAktifBeroperasiQuery(): Builder
+    {
+        return Posko::query()
+            ->where('is_aktif', true)
+            ->where('status_operasional', 'Beroperasi');
     }
 
     protected static function booted(): void

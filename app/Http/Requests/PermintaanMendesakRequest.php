@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Models\PermintaanMendesak;
-use App\Models\Posko;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -55,13 +54,12 @@ class PermintaanMendesakRequest extends FormRequest
                 return;
             }
 
-            $poskoAktifTerdaftar = Posko::query()
-                ->where('is_aktif', true)
+            $poskoAktifTerdaftar = PermintaanMendesak::poskoAktifBeroperasiQuery()
                 ->where('nama_posko', $namaPosko)
                 ->exists();
 
             if (! $poskoAktifTerdaftar) {
-                $validator->errors()->add('posko', 'Posko harus dipilih dari daftar posko aktif.');
+                $validator->errors()->add('posko', 'Posko harus dipilih dari daftar posko aktif dan beroperasi.');
             }
         });
     }
