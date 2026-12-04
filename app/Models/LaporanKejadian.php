@@ -53,4 +53,8 @@ class LaporanKejadian extends Model
     {
         return $this->status !== self::MENUNGGU;
     }
+    public function verifikasi()
+    {
+    return $this->hasOne(VerifikasiLaporan::class, 'laporan_kejadian_id');
+    }
 }
