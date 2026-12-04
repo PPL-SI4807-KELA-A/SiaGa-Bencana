@@ -6,6 +6,7 @@ use App\Models\Pengungsi;
 use App\Models\Posko;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PengungsiTest extends TestCase
@@ -21,13 +22,13 @@ class PengungsiTest extends TestCase
     {
         $a = $this->posko('Posko Alpha');
         $b = $this->posko('Posko Beta');
-        Pengungsi::create($this->data(['posko_id' => $a->id, 'nama' => 'Siti Aminah']));
+        Pengungsi::create($this->data(['posko_id' => $a->id, 'nama' => 'Rina Marlina']));
         Pengungsi::create($this->data(['posko_id' => $b->id, 'nama' => 'Budi Santoso']));
 
         $this->actingAs($this->relawan($a))
             ->get(route('pengungsi.index'))
             ->assertOk()
-            ->assertSee('Siti Aminah')
+            ->assertSee('Rina Marlina')
             ->assertDontSee('Budi Santoso')
             ->assertSee('Posko Alpha');
     }
@@ -238,6 +239,57 @@ class PengungsiTest extends TestCase
         $this->assertDatabaseMissing('pengungsi', ['nama' => 'Baru']);
     }
 
+    public function test_relawan_posko_2_tidak_melihat_data_pengungsi_posko_1(): void
+    {
+        $posko1 = $this->poskoDenganId(1, 'Posko Satu');
+        $posko2 = $this->poskoDenganId(2, 'Posko Dua');
+        $milikPosko1 = Pengungsi::create($this->data(['posko_id' => $posko1->id, 'nama' => 'Hendra Gunawan']));
+        Pengungsi::create($this->data(['posko_id' => $posko1->id, 'nama' => 'Ujang Sopandi']));
+        Pengungsi::create($this->data(['posko_id' => $posko2->id, 'nama' => 'Budi Santoso']));
+
+        $relawanPosko2 = $this->relawan($posko2);
+
+        // Daftar: hanya data posko 2 yang tampil, dan hitungan kapasitas tidak ikut menghitung posko 1.
+        $this->actingAs($relawanPosko2)
+            ->get(route('pengungsi.index'))
+            ->assertOk()
+            ->assertSee('Budi Santoso')
+            ->assertSee('Posko Dua')
+            ->assertDontSee('Hendra Gunawan')
+            ->assertDontSee('Ujang Sopandi')
+            ->assertDontSee('Posko Satu')
+            ->assertSee('1 dari 100 jiwa terisi');
+
+        // Pencarian nama pengungsi posko 1 tidak menemukan apa pun.
+        $this->actingAs($relawanPosko2)
+            ->get(route('pengungsi.index', ['q' => 'Hendra']))
+            ->assertOk()
+            ->assertDontSee('Hendra Gunawan')
+            ->assertSee('Tidak ada pengungsi yang sesuai pencarian.');
+
+        // Data posko 1 tetap utuh.
+        $this->assertDatabaseHas('pengungsi', ['id' => $milikPosko1->id, 'posko_id' => $posko1->id]);
+    }
+
+    public function test_relawan_posko_2_tidak_bisa_mengubah_atau_menghapus_pengungsi_posko_1(): void
+    {
+        $posko1 = $this->poskoDenganId(1, 'Posko Satu');
+        $posko2 = $this->poskoDenganId(2, 'Posko Dua');
+        $milikPosko1 = Pengungsi::create($this->data(['posko_id' => $posko1->id, 'nama' => 'Hendra Gunawan']));
+
+        $relawanPosko2 = $this->relawan($posko2);
+
+        $this->actingAs($relawanPosko2)
+            ->put(route('pengungsi.update', $milikPosko1), $this->data(['nama' => 'Diubah']))
+            ->assertNotFound();
+
+        $this->actingAs($relawanPosko2)
+            ->delete(route('pengungsi.destroy', $milikPosko1))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('pengungsi', ['id' => $milikPosko1->id, 'nama' => 'Hendra Gunawan', 'posko_id' => $posko1->id]);
+    }
+
     private function posko(string $nama, int $kapasitas = 250): Posko
     {
         return Posko::create([
@@ -248,6 +300,23 @@ class PengungsiTest extends TestCase
             'penanggung_jawab' => 'Penanggung Jawab Uji',
             'kapasitas' => $kapasitas,
         ]);
+    }
+
+    private function poskoDenganId(int $id, string $nama, int $kapasitas = 100): Posko
+    {
+        DB::table('posko')->insert([
+            'id' => $id,
+            'nama_posko' => $nama,
+            'alamat' => 'Jl. Uji No. 1',
+            'desa_kelurahan' => 'Bojongsoang',
+            'kecamatan' => 'Bojongsoang',
+            'penanggung_jawab' => 'Penanggung Jawab Uji',
+            'kapasitas' => $kapasitas,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return Posko::query()->findOrFail($id);
     }
 
     private function relawan(Posko $posko): User
