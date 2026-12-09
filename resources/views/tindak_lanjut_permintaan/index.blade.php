@@ -55,6 +55,11 @@
                                 <td class="text-end">
                                     @if ($permintaan->tindak_lanjut_terakhir_id)
                                         <a href="{{ route('tindak-lanjut-permintaan.edit', $permintaan->tindak_lanjut_terakhir_id) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
+                                        <form method="POST" action="{{ route('tindak-lanjut-permintaan.destroy', $permintaan->tindak_lanjut_terakhir_id) }}" class="d-inline" onsubmit="return confirm('Hapus tindak lanjut terakhir untuk permintaan ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                        </form>
                                     @else
                                         <span class="text-body-secondary">—</span>
                                     @endif

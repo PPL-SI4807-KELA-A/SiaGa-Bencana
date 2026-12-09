@@ -92,6 +92,8 @@ Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function ()
         ->name('tindak-lanjut-permintaan.edit');
     Route::put('/tindak-lanjut-permintaan/{tindakLanjut}', [TindakLanjutPermintaanController::class, 'update'])
         ->name('tindak-lanjut-permintaan.update');
+    Route::delete('/tindak-lanjut-permintaan/{tindakLanjut}', [TindakLanjutPermintaanController::class, 'destroy'])
+        ->name('tindak-lanjut-permintaan.destroy');
 });
 
 // DAHIF-2

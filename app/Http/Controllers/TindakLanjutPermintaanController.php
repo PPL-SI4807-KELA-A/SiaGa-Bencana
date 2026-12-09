@@ -61,6 +61,17 @@ class TindakLanjutPermintaanController extends Controller
             ->with('success', 'Tindak lanjut permintaan berhasil diperbarui.');
     }
 
+    public function destroy(TindakLanjutPermintaan $tindakLanjut): RedirectResponse
+    {
+        abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat dihapus.');
+
+        $tindakLanjut->delete();
+
+        return redirect()
+            ->route('tindak-lanjut-permintaan.index')
+            ->with('success', 'Tindak lanjut permintaan berhasil dihapus.');
+    }
+
     public function index(): View
     {
         $tindakLanjutTerakhir = DB::table('tindak_lanjut_permintaan as tl')
