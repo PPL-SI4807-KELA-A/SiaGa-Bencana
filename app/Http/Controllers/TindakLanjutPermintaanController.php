@@ -25,7 +25,13 @@ class TindakLanjutPermintaanController extends Controller
 
     public function store(TindakLanjutPermintaanRequest $request): RedirectResponse
     {
-        TindakLanjutPermintaan::create($request->validated());
+        $data = $request->validated();
+        $data['alasan'] = $data['status'] === 'Ditolak' ? ($data['alasan'] ?? null) : null;
+
+        DB::transaction(function () use ($data): void {
+            $tindakLanjut = TindakLanjutPermintaan::create($data);
+            $this->perbaruiStatusPermintaan($tindakLanjut->permintaan_id);
+        });
 
         return redirect()
             ->route('tindak-lanjut-permintaan.index')
@@ -50,11 +56,16 @@ class TindakLanjutPermintaanController extends Controller
 
     public function update(TindakLanjutPermintaanRequest $request, TindakLanjutPermintaan $tindakLanjut): RedirectResponse
     {
-        abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat diubah.');
-
         $data = $request->validated();
         unset($data['permintaan_id']);
-        $tindakLanjut->update($data);
+        $data['alasan'] = $data['status'] === 'Ditolak' ? ($data['alasan'] ?? null) : null;
+
+        DB::transaction(function () use ($tindakLanjut, $data): void {
+            abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat diubah.');
+
+            $tindakLanjut->update($data);
+            $this->perbaruiStatusPermintaan($tindakLanjut->permintaan_id);
+        });
 
         return redirect()
             ->route('tindak-lanjut-permintaan.index')
@@ -63,9 +74,13 @@ class TindakLanjutPermintaanController extends Controller
 
     public function destroy(TindakLanjutPermintaan $tindakLanjut): RedirectResponse
     {
-        abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat dihapus.');
+        DB::transaction(function () use ($tindakLanjut): void {
+            abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat dihapus.');
 
-        $tindakLanjut->delete();
+            $permintaanId = $tindakLanjut->permintaan_id;
+            $tindakLanjut->delete();
+            $this->perbaruiStatusPermintaan($permintaanId);
+        });
 
         return redirect()
             ->route('tindak-lanjut-permintaan.index')
@@ -76,7 +91,6 @@ class TindakLanjutPermintaanController extends Controller
     {
         $tindakLanjutTerakhir = DB::table('tindak_lanjut_permintaan as tl')
             ->whereColumn('tl.permintaan_id', 'permintaan_mendesak.id')
-            ->orderByDesc('tl.created_at')
             ->orderByDesc('tl.id')
             ->limit(1);
 
@@ -99,10 +113,21 @@ class TindakLanjutPermintaanController extends Controller
     {
         $idTerakhir = DB::table('tindak_lanjut_permintaan')
             ->where('permintaan_id', $tindakLanjut->permintaan_id)
-            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->value('id');
 
         return (int) $idTerakhir === (int) $tindakLanjut->id;
+    }
+
+    private function perbaruiStatusPermintaan(int $permintaanId): void
+    {
+        $statusTerakhir = DB::table('tindak_lanjut_permintaan')
+            ->where('permintaan_id', $permintaanId)
+            ->orderByDesc('id')
+            ->value('status') ?? 'Diajukan';
+
+        DB::table('permintaan_mendesak')
+            ->where('id', $permintaanId)
+            ->update(['status' => $statusTerakhir]);
     }
 }
