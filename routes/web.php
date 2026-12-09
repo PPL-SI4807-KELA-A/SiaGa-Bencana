@@ -18,6 +18,7 @@ use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengumumanPublikController;
+use App\Http\Controllers\KondisiMedisController;
 
 Route::redirect('/', '/posko');
 
@@ -172,3 +173,16 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
 });
 Route::get('/pengumuman', [PengumumanPublikController::class, 'index'])
     ->name('pengumuman-publik.index');
+
+    // DAHIF-11
+Route::middleware('auth')->group(function () {
+    Route::get('relawan/pengungsi/{pengungsi}/kondisi-medis', [\App\Http\Controllers\KondisiMedisController::class, 'index'])
+        ->middleware('peran:Admin BPBD,Relawan Posko')
+        ->name('kondisi-medis.index');
+
+    Route::middleware('peran:Relawan Posko')->group(function () {
+        Route::post('relawan/pengungsi/{pengungsi}/kondisi-medis', [\App\Http\Controllers\KondisiMedisController::class, 'store'])->name('kondisi-medis.store');
+        Route::put('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'update'])->name('kondisi-medis.update');
+        Route::delete('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'destroy'])->name('kondisi-medis.destroy');
+    });
+});
