@@ -88,6 +88,10 @@ Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function ()
         ->name('tindak-lanjut-permintaan.create');
     Route::post('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'store'])
         ->name('tindak-lanjut-permintaan.store');
+    Route::get('/tindak-lanjut-permintaan/{tindakLanjut}/edit', [TindakLanjutPermintaanController::class, 'edit'])
+        ->name('tindak-lanjut-permintaan.edit');
+    Route::put('/tindak-lanjut-permintaan/{tindakLanjut}', [TindakLanjutPermintaanController::class, 'update'])
+        ->name('tindak-lanjut-permintaan.update');
 });
 
 // DAHIF-2

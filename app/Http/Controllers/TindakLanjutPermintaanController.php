@@ -32,6 +32,35 @@ class TindakLanjutPermintaanController extends Controller
             ->with('success', 'Tindak lanjut permintaan berhasil ditambahkan.');
     }
 
+    public function edit(TindakLanjutPermintaan $tindakLanjut): View
+    {
+        abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat diubah.');
+
+        $permintaan = DB::table('permintaan_mendesak')
+            ->where('id', $tindakLanjut->permintaan_id)
+            ->first(['id', 'kode_pelacakan', 'jenis_kebutuhan', 'lokasi']);
+
+        abort_unless($permintaan !== null, 404);
+
+        return view('tindak_lanjut_permintaan.edit', [
+            'tindakLanjut' => $tindakLanjut,
+            'permintaanTerkait' => $permintaan,
+        ]);
+    }
+
+    public function update(TindakLanjutPermintaanRequest $request, TindakLanjutPermintaan $tindakLanjut): RedirectResponse
+    {
+        abort_unless($this->adalahTindakLanjutTerakhir($tindakLanjut), 403, 'Hanya tindak lanjut terakhir yang dapat diubah.');
+
+        $data = $request->validated();
+        unset($data['permintaan_id']);
+        $tindakLanjut->update($data);
+
+        return redirect()
+            ->route('tindak-lanjut-permintaan.index')
+            ->with('success', 'Tindak lanjut permintaan berhasil diperbarui.');
+    }
+
     public function index(): View
     {
         $tindakLanjutTerakhir = DB::table('tindak_lanjut_permintaan as tl')
@@ -53,5 +82,16 @@ class TindakLanjutPermintaanController extends Controller
         return view('tindak_lanjut_permintaan.index', [
             'antrean' => $antrean,
         ]);
+    }
+
+    private function adalahTindakLanjutTerakhir(TindakLanjutPermintaan $tindakLanjut): bool
+    {
+        $idTerakhir = DB::table('tindak_lanjut_permintaan')
+            ->where('permintaan_id', $tindakLanjut->permintaan_id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->value('id');
+
+        return (int) $idTerakhir === (int) $tindakLanjut->id;
     }
 }

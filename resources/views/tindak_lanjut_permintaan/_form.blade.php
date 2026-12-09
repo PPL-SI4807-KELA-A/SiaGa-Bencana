@@ -2,6 +2,10 @@
 
 <div class="mb-3">
     <label for="permintaan_id" class="form-label">Permintaan <span class="text-danger">*</span></label>
+    @if ($tindakLanjut)
+        <input type="hidden" name="permintaan_id" value="{{ $tindakLanjut->permintaan_id }}">
+        <input id="permintaan_id" type="text" class="form-control" value="{{ $permintaanTerkait->kode_pelacakan }} — {{ $permintaanTerkait->jenis_kebutuhan }} ({{ $permintaanTerkait->lokasi }})" readonly>
+    @else
     <select id="permintaan_id" name="permintaan_id" class="form-select @error('permintaan_id') is-invalid @enderror" required>
         <option value="">Pilih permintaan</option>
         @foreach ($daftarPermintaan as $permintaan)
@@ -10,6 +14,7 @@
             </option>
         @endforeach
     </select>
+    @endif
     @error('permintaan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 

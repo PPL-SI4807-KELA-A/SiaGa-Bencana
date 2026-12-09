@@ -8,6 +8,17 @@ use Illuminate\Validation\Rule;
 
 class TindakLanjutPermintaanRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $tindakLanjut = $this->route('tindakLanjut');
+
+        if ($tindakLanjut instanceof TindakLanjutPermintaan) {
+            $this->merge([
+                'permintaan_id' => $tindakLanjut->permintaan_id,
+            ]);
+        }
+    }
+
     public function authorize(): bool
     {
         return true;

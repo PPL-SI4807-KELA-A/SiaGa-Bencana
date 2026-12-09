@@ -39,6 +39,7 @@
                             <th>Prioritas</th>
                             <th>Status</th>
                             <th>Waktu Pengajuan</th>
+                            <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -51,6 +52,13 @@
                                 <td>{{ $permintaan->prioritas_terakhir ?: 'Belum ditentukan' }}</td>
                                 <td>{{ $permintaan->status_tindak_lanjut_terakhir ?: $permintaan->status }}</td>
                                 <td>{{ \Illuminate\Support\Carbon::parse($permintaan->created_at)->format('d/m/Y H:i') }}</td>
+                                <td class="text-end">
+                                    @if ($permintaan->tindak_lanjut_terakhir_id)
+                                        <a href="{{ route('tindak-lanjut-permintaan.edit', $permintaan->tindak_lanjut_terakhir_id) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
+                                    @else
+                                        <span class="text-body-secondary">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
