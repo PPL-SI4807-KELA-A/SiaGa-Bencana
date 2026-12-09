@@ -82,13 +82,158 @@ class DashboardTest extends TestCase
 
         $this->actingAs($relawan)->get(route('dasbor'))
             ->assertOk()->assertSee('Akun Anda belum terhubung ke posko. Hubungi Admin BPBD.')
-            ->assertDontSee('Pengungsi Aktif di posko ini')->assertDontSee('Posko saya');
+            ->assertDontSee('Pengungsi Aktif di posko ini')->assertDontSee('Posko saya')
+            ->assertDontSee('Perlu Ditindaklanjuti');
     }
 
     public function test_admin_sees_zero_for_empty_data(): void
     {
         $this->actingAs(User::factory()->create())->get(route('dasbor'))
-            ->assertOk()->assertSee('data-value="0"', false)->assertSee('Wilayah terdampak')->assertSee('Posko aktif');
+            ->assertOk()
+            ->assertSee('data-value="0"', false)
+            ->assertSee('Wilayah terdampak')
+            ->assertSee('Posko aktif')
+            ->assertSee('Tidak ada posko yang hampir penuh.')
+            ->assertSee('Tidak ada stok di bawah batas minimum.')
+            ->assertSee('Tidak ada permintaan yang berstatus Diajukan.')
+            ->assertSee('Tidak ada laporan yang menunggu verifikasi.');
+    }
+
+    public function test_admin_sees_nearly_full_and_full_posko_but_not_ready_posko(): void
+    {
+        $this->buatPosko('Posko Siap Uji', 10, 20, true);
+        $this->buatPosko('Posko Hampir Penuh Uji', 16, 20, true);
+        $this->buatPosko('Posko Penuh Uji', 20, 20, true);
+
+        $response = $this->actingAs(User::factory()->create())->get(route('dasbor'));
+
+        $response->assertOk()
+            ->assertSee('Posko Hampir Penuh Uji')
+            ->assertSee('Posko Penuh Uji')
+            ->assertDontSee('Posko Siap Uji')
+            ->assertSee('badge bg-warning text-dark', false)
+            ->assertSee('badge bg-danger', false);
+
+        $content = $response->getContent();
+        $this->assertLessThan(
+            strpos($content, 'Posko Hampir Penuh Uji'),
+            strpos($content, 'Posko Penuh Uji'),
+            'Posko dengan persentase terisi lebih tinggi harus muncul lebih dahulu.'
+        );
+    }
+
+    public function test_admin_sees_low_stock_and_not_stock_above_minimum(): void
+    {
+        $poskoRendah = $this->buatPosko('Posko Stok Rendah', 0, 20, true);
+        $poskoAman = $this->buatPosko('Posko Stok Aman', 0, 20, true);
+        DB::table('stok_poskos')->insert([
+            $this->stok($poskoRendah, 2, 5, 'Air untuk Posko Rendah'),
+            $this->stok($poskoAman, 8, 5, 'Air untuk Posko Aman'),
+        ]);
+
+        $this->actingAs(User::factory()->create())->get(route('dasbor'))
+            ->assertOk()
+            ->assertSee('Posko Stok Rendah')
+            ->assertSee('Air untuk Posko Rendah')
+            ->assertSee('2 / 5 dus')
+            ->assertDontSee('Air untuk Posko Aman');
+    }
+
+    public function test_admin_sees_submitted_requests_and_not_other_statuses(): void
+    {
+        DB::table('permintaan_mendesak')->insert([
+            $this->permintaan('Posko Uji', 'Diajukan', 'Air Bersih Mendesak'),
+            $this->permintaan('Posko Uji', 'Dipenuhi', 'Selimut Sudah Dipenuhi'),
+        ]);
+
+        $this->actingAs(User::factory()->create())->get(route('dasbor'))
+            ->assertOk()
+            ->assertSee('Air Bersih Mendesak')
+            ->assertDontSee('Selimut Sudah Dipenuhi');
+    }
+
+    public function test_each_follow_up_list_is_limited_to_five_rows(): void
+    {
+        $this->buatPosko('Posko Batas Siap', 0, 100, true);
+        $categoryId = $this->buatKategori('Kategori Batas Uji');
+
+        for ($i = 1; $i <= 7; $i++) {
+            $poskoId = $this->buatPosko('Posko Batas '.$i, 85, 100, true);
+            DB::table('stok_poskos')->insert($this->stok($poskoId, $i, $i + 5, 'Barang Batas '.$i));
+            DB::table('permintaan_mendesak')->insert(
+                $this->permintaan('Posko Batas '.$i, 'Diajukan', 'Kebutuhan Batas '.$i)
+            );
+            DB::table('laporan_kejadian')->insert(
+                $this->buatLaporan($categoryId, 'LAP-BATAS-'.$i, 'Lokasi Batas '.$i, now()->subMinutes($i))
+            );
+        }
+
+        $content = $this->actingAs(User::factory()->create())
+            ->get(route('dasbor'))
+            ->assertOk()
+            ->getContent();
+
+        foreach ([
+            'posko-hampir-penuh', 'stok-di-bawah-minimum',
+            'permintaan-diajukan', 'laporan-belum-diverifikasi',
+        ] as $key) {
+            $this->assertSame(5, substr_count($content, 'data-list-row="'.$key.'"'), $key.' harus dibatasi lima baris.');
+        }
+    }
+
+    public function test_relawan_sees_only_own_low_stock_and_submitted_requests(): void
+    {
+        $poskoSendiri = $this->buatPosko('Posko Relawan Saya', 1, 10, true);
+        $poskoLain = $this->buatPosko('Posko Relawan Lain', 1, 10, true);
+        DB::table('stok_poskos')->insert([
+            $this->stok($poskoSendiri, 1, 4, 'Barang Stok Saya'),
+            $this->stok($poskoLain, 1, 4, 'Barang Stok Posko Lain'),
+        ]);
+        DB::table('permintaan_mendesak')->insert([
+            $this->permintaan('Posko Relawan Saya', 'Diajukan', 'Kebutuhan Saya'),
+            $this->permintaan('Posko Relawan Lain', 'Diajukan', 'Kebutuhan Posko Lain'),
+        ]);
+        $relawan = User::factory()->relawanPosko($poskoSendiri)->create();
+
+        $this->actingAs($relawan)->get(route('dasbor'))
+            ->assertOk()
+            ->assertSee('Barang Stok Saya')
+            ->assertSee('Kebutuhan Saya')
+            ->assertDontSee('Barang Stok Posko Lain')
+            ->assertDontSee('Kebutuhan Posko Lain')
+            ->assertSee('href="'.route('stok-posko.index').'"', false)
+            ->assertSee('href="'.route('admin.permintaan-mendesak.index').'"', false);
+    }
+
+    public function test_admin_sees_only_reports_without_a_verification_record(): void
+    {
+        $kategoriBelum = $this->buatKategori('Banjir Belum Dicek');
+        $kategoriSudah = $this->buatKategori('Gempa Sudah Dicek');
+        $laporanBelumId = DB::table('laporan_kejadian')->insertGetId(
+            $this->buatLaporan($kategoriBelum, 'LAP-BELUM-CEK', 'Lokasi Belum Dicek', now())
+        );
+        DB::table('laporan_kejadian')->insert(
+            $this->buatLaporan($kategoriSudah, 'LAP-SUDAH-CEK', 'Lokasi Sudah Dicek', now()->subMinute())
+        );
+        DB::table('verifikasi_laporan')->insert([
+            'laporan_kejadian_id' => DB::table('laporan_kejadian')->where('kode_pelacakan', 'LAP-SUDAH-CEK')->value('id'),
+            'user_id' => null,
+            'hasil' => 'Terverifikasi',
+            'prioritas' => 'Sedang',
+            'alasan' => null,
+            'catatan_internal' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertNotNull($laporanBelumId);
+
+        $this->actingAs(User::factory()->create())->get(route('dasbor'))
+            ->assertOk()
+            ->assertSee('Banjir Belum Dicek')
+            ->assertSee('Lokasi Belum Dicek')
+            ->assertDontSee('Gempa Sudah Dicek')
+            ->assertDontSee('Lokasi Sudah Dicek');
     }
 
     private function isiDataDasbor(): void
@@ -146,20 +291,20 @@ class DashboardTest extends TestCase
         ];
     }
 
-    private function stok(int $poskoId, int $jumlah, int $minimum): array
+    private function stok(int $poskoId, int $jumlah, int $minimum, string $namaBarang = 'Air Mineral'): array
     {
         return [
             'posko_id' => $poskoId, 'nama_posko' => 'Posko Uji', 'kode_barang' => uniqid('UJI', true),
-            'nama_barang' => 'Air Mineral', 'kategori' => 'Konsumsi', 'satuan' => 'dus',
+            'nama_barang' => $namaBarang, 'kategori' => 'Konsumsi', 'satuan' => 'dus',
             'jumlah_stok' => $jumlah, 'batas_minimum' => $minimum,
             'created_at' => now(), 'updated_at' => now(),
         ];
     }
 
-    private function permintaan(string $posko, string $status): array
+    private function permintaan(string $posko, string $status, string $jenisKebutuhan = 'Air Bersih'): array
     {
         return [
-            'kode_pelacakan' => 'REQ'.Str::upper(Str::random(9)), 'jenis_kebutuhan' => 'Air Bersih',
+            'kode_pelacakan' => 'REQ'.Str::upper(Str::random(9)), 'jenis_kebutuhan' => $jenisKebutuhan,
             'perkiraan_jumlah' => 10, 'lokasi' => 'Lokasi Uji', 'nomor_kontak' => '0812345678',
             'posko' => $posko, 'status' => $status, 'created_at' => now(), 'updated_at' => now(),
         ];
@@ -172,6 +317,32 @@ class DashboardTest extends TestCase
             'waktu_kejadian' => $createdAt, 'lokasi' => 'Lokasi Uji', 'desa_kelurahan' => 'Desa Uji',
             'deskripsi' => 'Laporan untuk test', 'kontak_pelapor' => '0812345678',
             'created_at' => $createdAt, 'updated_at' => $createdAt,
+        ];
+    }
+
+    private function buatKategori(string $nama): int
+    {
+        return DB::table('kategori_bencana')->insertGetId([
+            'nama' => $nama,
+            'keterangan' => 'Kategori untuk pengujian',
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function buatLaporan(int $kategoriId, string $kode, string $lokasi, mixed $createdAt): array
+    {
+        return [
+            'kode_pelacakan' => $kode,
+            'kategori_bencana_id' => $kategoriId,
+            'waktu_kejadian' => $createdAt,
+            'lokasi' => $lokasi,
+            'desa_kelurahan' => 'Desa Pengujian',
+            'deskripsi' => 'Laporan pengujian dashboard',
+            'kontak_pelapor' => '0812345678',
+            'created_at' => $createdAt,
+            'updated_at' => $createdAt,
         ];
     }
 }
