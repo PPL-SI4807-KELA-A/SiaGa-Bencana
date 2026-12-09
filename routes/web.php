@@ -18,6 +18,7 @@ use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengumumanPublikController;
+use App\Http\Controllers\TindakLanjutPermintaanController;
 
 Route::redirect('/', '/posko');
 
@@ -77,6 +78,12 @@ Route::get('/permintaan-mendesak/{kode_pelacakan}', [PermintaanMendesakControlle
 Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function () {
     Route::get('/admin/permintaan-mendesak', [PermintaanMendesakController::class, 'index'])
         ->name('admin.permintaan-mendesak.index');
+});
+
+// DAHIF-17
+Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function () {
+    Route::get('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'index'])
+        ->name('tindak-lanjut-permintaan.index');
 });
 
 // DAHIF-2
