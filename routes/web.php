@@ -84,6 +84,10 @@ Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function ()
 Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function () {
     Route::get('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'index'])
         ->name('tindak-lanjut-permintaan.index');
+    Route::get('/tindak-lanjut-permintaan/create', [TindakLanjutPermintaanController::class, 'create'])
+        ->name('tindak-lanjut-permintaan.create');
+    Route::post('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'store'])
+        ->name('tindak-lanjut-permintaan.store');
 });
 
 // DAHIF-2

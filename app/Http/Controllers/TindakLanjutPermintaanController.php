@@ -2,11 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TindakLanjutPermintaanRequest;
+use App\Models\TindakLanjutPermintaan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class TindakLanjutPermintaanController extends Controller
 {
+    public function create(): View
+    {
+        $daftarPermintaan = DB::table('permintaan_mendesak')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'kode_pelacakan', 'jenis_kebutuhan', 'lokasi', 'posko']);
+
+        return view('tindak_lanjut_permintaan.create', [
+            'daftarPermintaan' => $daftarPermintaan,
+            'tindakLanjut' => null,
+        ]);
+    }
+
+    public function store(TindakLanjutPermintaanRequest $request): RedirectResponse
+    {
+        TindakLanjutPermintaan::create($request->validated());
+
+        return redirect()
+            ->route('tindak-lanjut-permintaan.index')
+            ->with('success', 'Tindak lanjut permintaan berhasil ditambahkan.');
+    }
+
     public function index(): View
     {
         $tindakLanjutTerakhir = DB::table('tindak_lanjut_permintaan as tl')

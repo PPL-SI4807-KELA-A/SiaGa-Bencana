@@ -15,8 +15,11 @@
     @endif
 
     <div class="sg-card overflow-hidden">
-        <div class="p-3 border-bottom">
+        <div class="p-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="fs-6 fw-bold mb-0">Daftar Permintaan</h2>
+            <a href="{{ route('tindak-lanjut-permintaan.create') }}" class="btn btn-sg">
+                <i class="bi bi-plus-lg me-1"></i>Tambah Tindak Lanjut
+            </a>
         </div>
 
         @if ($antrean->isEmpty())
