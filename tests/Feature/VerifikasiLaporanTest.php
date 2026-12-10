@@ -76,4 +76,48 @@ class VerifikasiLaporanTest extends TestCase
         $this->expectException(QueryException::class);
         $this->verifikasi($laporan, ['hasil' => 'Ditolak']);
     }
+    public function test_judul_halaman_verifikasi_index(): void
+{
+    $this->laporan();
+
+    $this->get(route('verifikasi-laporan.index'))
+        ->assertOk()
+        ->assertSee('<title>Verifikasi Laporan - SiaGa Bencana</title>', false);
+}
+
+public function test_tab_menampilkan_laporan_sesuai_status(): void
+{
+    $this->laporan('LAP-2611-0001');
+    $terverifikasi = $this->laporan('LAP-2611-0002');
+    $ditolak = $this->laporan('LAP-2611-0003');
+    $this->verifikasi($terverifikasi);
+    $this->verifikasi($ditolak, ['hasil' => 'Ditolak', 'prioritas' => null, 'alasan' => 'Foto tidak sesuai']);
+
+    $this->get(route('verifikasi-laporan.index'))
+        ->assertSee('LAP-2611-0001')
+        ->assertDontSee('LAP-2611-0002')
+        ->assertDontSee('LAP-2611-0003');
+
+    $this->get(route('verifikasi-laporan.index', ['tab' => 'terverifikasi']))
+        ->assertSee('LAP-2611-0002')
+        ->assertDontSee('LAP-2611-0001');
+
+    $this->get(route('verifikasi-laporan.index', ['tab' => 'ditolak']))
+        ->assertSee('LAP-2611-0003')
+        ->assertDontSee('LAP-2611-0001');
+}
+
+public function test_tab_tidak_valid_kembali_ke_menunggu_dan_pencarian_berjalan(): void
+{
+    $this->laporan('LAP-2611-0001');
+    $this->laporan('LAP-2611-0002', ['desa_kelurahan' => 'Bojongsoang']);
+
+    $this->get(route('verifikasi-laporan.index', ['tab' => 'ngawur']))
+        ->assertOk()
+        ->assertSee('LAP-2611-0001');
+
+    $this->get(route('verifikasi-laporan.index', ['q' => 'Bojongsoang']))
+        ->assertSee('LAP-2611-0002')
+        ->assertDontSee('LAP-2611-0001');
+}
 }
