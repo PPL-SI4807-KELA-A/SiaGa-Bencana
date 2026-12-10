@@ -14,6 +14,12 @@
         </div>
     @endif
 
+    <div class="d-flex justify-content-end mb-3">
+        <a href="{{ route('kontak-layanan.create') }}" class="btn btn-sg">
+            <i class="bi bi-plus-lg me-1"></i>Tambah Kontak
+        </a>
+    </div>
+
     <div class="sg-card overflow-hidden">
         @if ($kontaks->isEmpty())
             <div class="text-center text-body-secondary py-5">
@@ -31,6 +37,7 @@
                             <th>Nomor Telepon</th>
                             <th>Desa/Kelurahan</th>
                             <th>Status</th>
+                            <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -45,6 +52,24 @@
                                     <span class="badge {{ $kontak->aktif ? 'bg-success' : 'bg-secondary' }}">
                                         {{ $kontak->aktif ? 'Aktif' : 'Nonaktif' }}
                                     </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ route('kontak-layanan.edit', $kontak) }}"
+                                       class="btn btn-sm btn-outline-primary"
+                                       aria-label="Ubah {{ $kontak->nama_instansi }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="POST"
+                                          action="{{ route('kontak-layanan.destroy', $kontak) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Hapus kontak layanan ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                aria-label="Hapus {{ $kontak->nama_instansi }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         @endforeach

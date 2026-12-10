@@ -200,7 +200,7 @@
         ],
         'Informasi Publik' => [
             ['key' => 'pengumuman', 'label' => 'Pengumuman', 'icon' => 'bi-newspaper', 'route' => 'pengumuman.index', 'hanya_admin' => true],
-            ['key' => 'kontak', 'label' => 'Kontak Layanan', 'icon' => 'bi-telephone', 'route' => null, 'hanya_admin' => true],
+            ['key' => 'kontak', 'label' => 'Kontak Layanan', 'icon' => 'bi-telephone', 'route' => 'kontak-layanan.index', 'hanya_admin' => true],
         ],
         'Sistem' => [
             ['key' => 'keluar', 'label' => 'Keluar', 'icon' => 'bi-box-arrow-left', 'route' => 'logout'],

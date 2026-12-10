@@ -207,6 +207,8 @@ Route::middleware('auth')->group(function () {
 
 // DAHIF-14
 Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
-    Route::get('admin/kontak-layanan', [KontakLayananController::class, 'index'])
-        ->name('kontak-layanan.index');
+    Route::resource('admin/kontak-layanan', KontakLayananController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+        ->parameters(['kontak-layanan' => 'kontakLayanan'])
+        ->names('kontak-layanan');
 });
