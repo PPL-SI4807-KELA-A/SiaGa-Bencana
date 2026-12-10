@@ -196,7 +196,7 @@
         'Laporan' => [
             ['key' => 'kategori', 'label' => 'Kategori Bencana', 'icon' => 'bi-bookmark', 'route' => 'kategori-bencana.index', 'hanya_admin' => true],
             ['key' => 'kejadian', 'label' => 'Laporan Kejadian', 'icon' => 'bi-file-earmark-text', 'route' => 'laporan-kejadian.index', 'hanya_admin' => true],
-            ['key' => 'verifikasi', 'label' => 'Verifikasi Laporan', 'icon' => 'bi-patch-check', 'route' => null, 'badge' => $badgeVerifikasi, 'hanya_admin' => true],
+            ['key' => 'verifikasi', 'label' => 'Verifikasi Laporan', 'icon' => 'bi-patch-check', 'route' => 'verifikasi-laporan.index', 'badge' => $badgeVerifikasi, 'hanya_admin' => true],
         ],
         'Informasi Publik' => [
             ['key' => 'pengumuman', 'label' => 'Pengumuman', 'icon' => 'bi-newspaper', 'route' => 'pengumuman.index', 'hanya_admin' => true],
