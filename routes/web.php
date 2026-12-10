@@ -19,6 +19,7 @@ use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengumumanPublikController;
 use App\Http\Controllers\KondisiMedisController;
+use App\Http\Controllers\KontakLayananController;
 
 Route::redirect('/', '/posko');
 
@@ -185,4 +186,10 @@ Route::middleware('auth')->group(function () {
         Route::put('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'update'])->name('kondisi-medis.update');
         Route::delete('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'destroy'])->name('kondisi-medis.destroy');
     });
+});
+
+// DAHIF-14
+Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
+    Route::get('admin/kontak-layanan', [KontakLayananController::class, 'index'])
+        ->name('kontak-layanan.index');
 });
