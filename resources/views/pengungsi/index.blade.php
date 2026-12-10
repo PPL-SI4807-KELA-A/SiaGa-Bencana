@@ -164,11 +164,11 @@
                     <tbody>
                         @foreach ($pengungsi as $p)
                             <tr>
-                                <a href="{{ route('kondisi-medis.index', $p) }}" class="text-decoration-none text-reset">{{ $p->nama }}</a>
-                                    {{ $p->nama }}
+                                <td class="fw-semibold">
+                                    <a href="{{ route('kondisi-medis.index', $p) }}" class="text-decoration-none text-reset">{{ $p->nama }}</a>
                                     @if (in_array($p->id, $beratIds, true))
-                                        <span class="chip-berat"><i class="bi bi-heart-pulse-fill me-1"></i>Berat</span>
-                                    @endif
+                                    <span class="chip-berat"><i class="bi bi-heart-pulse-fill me-1"></i>Berat</span>
+                                     @endif
                                 </td>
                                 @if ($admin)<td>{{ $namaPosko[$p->posko_id] ?? 'Posko #'.$p->posko_id }}</td>@endif
                                 <td>{{ $p->jenis_kelamin }}</td>
