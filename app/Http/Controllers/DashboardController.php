@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Posko;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,7 @@ class DashboardController extends Controller
             return view('dashboard', [
                 'admin' => false,
                 'kartu' => [],
+                'daftarTindakLanjut' => [],
                 'poskoTidakTerhubung' => true,
                 'waktuData' => now()->format('d/m/Y H:i'),
             ]);
@@ -34,6 +37,9 @@ class DashboardController extends Controller
         return view('dashboard', [
             'admin' => $admin,
             'kartu' => $admin ? $this->kartuAdmin() : $this->kartuRelawan($posko),
+            'daftarTindakLanjut' => $admin
+                ? $this->daftarAdmin()
+                : $this->daftarRelawan($posko),
             'poskoTidakTerhubung' => false,
             'waktuData' => now()->format('d/m/Y H:i'),
         ]);
@@ -83,6 +89,199 @@ class DashboardController extends Controller
             $this->kartu('Permintaan Diajukan untuk posko ini', $this->countIfTable('permintaan_mendesak', fn (Builder $query) => $query
                 ->where('posko', $namaPosko)->where('status', 'Diajukan')), 'Permintaan menunggu tindak lanjut', 'admin.permintaan-mendesak.index'),
         ];
+    }
+
+    private function daftarAdmin(): array
+    {
+        $poskoTersedia = Schema::hasTable('posko');
+        $poskoHampirPenuh = $poskoTersedia
+            ? Posko::query()
+                ->where('is_aktif', true)
+                ->where('status_operasional', 'Beroperasi')
+                ->where('kapasitas', '>', 0)
+                ->where(function (EloquentBuilder $query): void {
+                    $query->whereColumn('jumlah_terisi', '>=', 'kapasitas')
+                        ->orWhereRaw('jumlah_terisi * 100 >= 80 * kapasitas');
+                })
+                ->orderByRaw('jumlah_terisi / NULLIF(kapasitas, 0) DESC')
+                ->limit(5)
+                ->get(['nama_posko', 'jumlah_terisi', 'kapasitas', 'status_operasional'])
+                ->map(fn (Posko $posko): array => [
+                    'cells' => [
+                        ['text' => $posko->nama_posko],
+                        ['text' => $posko->jumlah_terisi.' / '.$posko->kapasitas],
+                        [
+                            'text' => $posko->status_kesiapan,
+                            'badge' => Posko::WARNA_STATUS_KESIAPAN[$posko->status_kesiapan],
+                        ],
+                    ],
+                ])->all()
+            : [];
+
+        $stokTersedia = Schema::hasTable('stok_poskos') && Schema::hasTable('posko');
+        $stokMenipis = $stokTersedia
+            ? DB::table('stok_poskos as stok')
+                ->join('posko', 'posko.id', '=', 'stok.posko_id')
+                ->whereColumn('stok.jumlah_stok', '<=', 'stok.batas_minimum')
+                ->orderByRaw('(CAST(stok.jumlah_stok AS SIGNED) - CAST(stok.batas_minimum AS SIGNED)) ASC')
+                ->limit(5)
+                ->get([
+                    'posko.nama_posko', 'stok.nama_barang', 'stok.jumlah_stok',
+                    'stok.batas_minimum', 'stok.satuan',
+                ])
+                ->map(fn (object $stok): array => [
+                    'cells' => [
+                        ['text' => $stok->nama_posko],
+                        ['text' => $stok->nama_barang],
+                        ['text' => $stok->jumlah_stok.' / '.$stok->batas_minimum.' '.$stok->satuan],
+                    ],
+                ])->all()
+            : [];
+
+        $permintaanTersedia = Schema::hasTable('permintaan_mendesak');
+        $permintaanDiajukan = $permintaanTersedia
+            ? DB::table('permintaan_mendesak')
+                ->where('status', 'Diajukan')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get(['posko', 'jenis_kebutuhan', 'created_at'])
+                ->map(fn (object $permintaan): array => [
+                    'cells' => [
+                        ['text' => $permintaan->posko ?: 'Posko belum ditentukan'],
+                        ['text' => $permintaan->jenis_kebutuhan],
+                        ['text' => Carbon::parse($permintaan->created_at)->format('d/m/Y H:i')],
+                    ],
+                ])->all()
+            : [];
+
+        $laporanTersedia = Schema::hasTable('laporan_kejadian')
+            && Schema::hasTable('verifikasi_laporan')
+            && Schema::hasTable('kategori_bencana');
+        $laporanBelumDiverifikasi = $laporanTersedia
+            ? DB::table('laporan_kejadian as laporan')
+                ->join('kategori_bencana', 'kategori_bencana.id', '=', 'laporan.kategori_bencana_id')
+                ->leftJoin('verifikasi_laporan', 'verifikasi_laporan.laporan_kejadian_id', '=', 'laporan.id')
+                ->whereNull('verifikasi_laporan.id')
+                ->orderByDesc('laporan.created_at')
+                ->limit(5)
+                ->get(['kategori_bencana.nama as kategori', 'laporan.lokasi', 'laporan.created_at'])
+                ->map(fn (object $laporan): array => [
+                    'cells' => [
+                        ['text' => $laporan->kategori],
+                        ['text' => $laporan->lokasi],
+                        ['text' => Carbon::parse($laporan->created_at)->format('d/m/Y H:i')],
+                    ],
+                ])->all()
+            : [];
+
+        return [
+            $this->daftar(
+                'posko-hampir-penuh', 'Posko Hampir Penuh atau Penuh',
+                ['Posko', 'Terisi / Kapasitas', 'Status'], $poskoTersedia,
+                $poskoHampirPenuh, 'Tidak ada posko yang hampir penuh.', 'posko.index', true,
+            ),
+            $this->daftar(
+                'stok-di-bawah-minimum', 'Stok di Bawah Batas Minimum',
+                ['Posko', 'Barang', 'Stok / Minimum'], $stokTersedia,
+                $stokMenipis, 'Tidak ada stok di bawah batas minimum.', 'stok-posko.index', true,
+            ),
+            $this->daftar(
+                'permintaan-diajukan', 'Permintaan Mendesak Diajukan',
+                ['Posko', 'Kebutuhan', 'Waktu Diajukan'], $permintaanTersedia,
+                $permintaanDiajukan, 'Tidak ada permintaan yang berstatus Diajukan.', 'admin.permintaan-mendesak.index', true,
+            ),
+            $this->daftar(
+                'laporan-belum-diverifikasi', 'Laporan Belum Diverifikasi',
+                ['Kategori', 'Lokasi', 'Waktu Lapor'], $laporanTersedia,
+                $laporanBelumDiverifikasi, 'Tidak ada laporan yang menunggu verifikasi.', 'laporan-kejadian.index', true,
+            ),
+        ];
+    }
+
+    private function daftarRelawan(Posko $posko): array
+    {
+        $stokTersedia = Schema::hasTable('stok_poskos') && Schema::hasTable('posko');
+        $stokMenipis = $stokTersedia
+            ? DB::table('stok_poskos as stok')
+                ->join('posko', 'posko.id', '=', 'stok.posko_id')
+                ->where('stok.posko_id', $posko->id)
+                ->whereColumn('stok.jumlah_stok', '<=', 'stok.batas_minimum')
+                ->orderByRaw('(CAST(stok.jumlah_stok AS SIGNED) - CAST(stok.batas_minimum AS SIGNED)) ASC')
+                ->limit(5)
+                ->get([
+                    'posko.nama_posko', 'stok.nama_barang', 'stok.jumlah_stok',
+                    'stok.batas_minimum', 'stok.satuan',
+                ])
+                ->map(fn (object $stok): array => [
+                    'cells' => [
+                        ['text' => $stok->nama_posko],
+                        ['text' => $stok->nama_barang],
+                        ['text' => $stok->jumlah_stok.' / '.$stok->batas_minimum.' '.$stok->satuan],
+                    ],
+                ])->all()
+            : [];
+
+        $permintaanTersedia = Schema::hasTable('permintaan_mendesak');
+        $permintaanDiajukan = $permintaanTersedia
+            ? DB::table('permintaan_mendesak')
+                ->where('posko', $posko->nama_posko)
+                ->where('status', 'Diajukan')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get(['posko', 'jenis_kebutuhan', 'created_at'])
+                ->map(fn (object $permintaan): array => [
+                    'cells' => [
+                        ['text' => $permintaan->posko],
+                        ['text' => $permintaan->jenis_kebutuhan],
+                        ['text' => Carbon::parse($permintaan->created_at)->format('d/m/Y H:i')],
+                    ],
+                ])->all()
+            : [];
+
+        return [
+            $this->daftar(
+                'stok-di-bawah-minimum', 'Stok di Bawah Batas Minimum',
+                ['Posko', 'Barang', 'Stok / Minimum'], $stokTersedia,
+                $stokMenipis, 'Tidak ada stok di bawah batas minimum.', 'stok-posko.index', false,
+            ),
+            $this->daftar(
+                'permintaan-diajukan', 'Permintaan Mendesak Diajukan',
+                ['Posko', 'Kebutuhan', 'Waktu Diajukan'], $permintaanTersedia,
+                $permintaanDiajukan, 'Tidak ada permintaan yang berstatus Diajukan.', 'admin.permintaan-mendesak.index', false,
+            ),
+        ];
+    }
+
+    private function daftar(
+        string $key,
+        string $judul,
+        array $kolom,
+        bool $tersedia,
+        array $items,
+        string $pesanKosong,
+        string $routeName,
+        bool $admin,
+    ): array {
+        return [
+            'key' => $key,
+            'judul' => $judul,
+            'kolom' => $kolom,
+            'tersedia' => $tersedia,
+            'items' => $items,
+            'pesanKosong' => $pesanKosong,
+            'url' => $this->urlDaftar($routeName, $admin),
+        ];
+    }
+
+    private function urlDaftar(string $routeName, bool $admin): ?string
+    {
+        $bolehDiakses = match ($routeName) {
+            'posko.index', 'laporan-kejadian.index' => $admin,
+            'stok-posko.index', 'admin.permintaan-mendesak.index' => true,
+            default => false,
+        };
+
+        return $bolehDiakses && Route::has($routeName) ? route($routeName) : null;
     }
 
     private function kartu(string $judul, int|string $angka, string $keterangan, ?string $routeName, array $rincian = [], ?array $badge = null): array

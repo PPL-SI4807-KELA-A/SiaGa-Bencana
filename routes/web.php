@@ -18,6 +18,7 @@ use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengumumanPublikController;
+use App\Http\Controllers\TindakLanjutPermintaanController;
 use App\Http\Controllers\KondisiMedisController;
 use App\Http\Controllers\VerifikasiLaporanController;
 
@@ -79,6 +80,22 @@ Route::get('/permintaan-mendesak/{kode_pelacakan}', [PermintaanMendesakControlle
 Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function () {
     Route::get('/admin/permintaan-mendesak', [PermintaanMendesakController::class, 'index'])
         ->name('admin.permintaan-mendesak.index');
+});
+
+// DAHIF-17
+Route::middleware(['auth', 'peran:Admin BPBD,Relawan Posko'])->group(function () {
+    Route::get('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'index'])
+        ->name('tindak-lanjut-permintaan.index');
+    Route::get('/tindak-lanjut-permintaan/create', [TindakLanjutPermintaanController::class, 'create'])
+        ->name('tindak-lanjut-permintaan.create');
+    Route::post('/tindak-lanjut-permintaan', [TindakLanjutPermintaanController::class, 'store'])
+        ->name('tindak-lanjut-permintaan.store');
+    Route::get('/tindak-lanjut-permintaan/{tindakLanjut}/edit', [TindakLanjutPermintaanController::class, 'edit'])
+        ->name('tindak-lanjut-permintaan.edit');
+    Route::put('/tindak-lanjut-permintaan/{tindakLanjut}', [TindakLanjutPermintaanController::class, 'update'])
+        ->name('tindak-lanjut-permintaan.update');
+    Route::delete('/tindak-lanjut-permintaan/{tindakLanjut}', [TindakLanjutPermintaanController::class, 'destroy'])
+        ->name('tindak-lanjut-permintaan.destroy');
 });
 
 // DAHIF-2
