@@ -109,7 +109,7 @@ class PengungsiController extends Controller
     }
 
     /**
-     * ID pengungsi aktif dengan catatan kondisi medis Berat (tabel PBI-11).
+     * ID pengungsi aktif yang catatan pemeriksaan TERBARU-nya bertingkat Berat (tabel PBI-11).
      * Kosong bila tabel kondisi_medis belum ada. Tanpa foreign key.
      *
      * @return array<int, int>
@@ -117,17 +117,29 @@ class PengungsiController extends Controller
     private function idKondisiBerat(?int $poskoId): array
     {
         if (! Schema::hasTable('kondisi_medis')
-            || ! Schema::hasColumns('kondisi_medis', ['pengungsi_id', 'tingkat_kondisi'])) {
+            || ! Schema::hasColumns('kondisi_medis', ['pengungsi_id', 'tanggal_periksa', 'tingkat_kondisi'])) {
             return [];
         }
 
-        return DB::table('kondisi_medis')
-            ->join('pengungsi', 'pengungsi.id', '=', 'kondisi_medis.pengungsi_id')
+        return DB::table('kondisi_medis as km')
+            ->join('pengungsi', 'pengungsi.id', '=', 'km.pengungsi_id')
             ->when($poskoId, fn ($q) => $q->where('pengungsi.posko_id', $poskoId))
             ->where('pengungsi.status', 'Aktif')
-            ->where('kondisi_medis.tingkat_kondisi', 'Berat')
+            ->where('km.tingkat_kondisi', 'Berat')
+            ->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('kondisi_medis as baru')
+                    ->whereColumn('baru.pengungsi_id', 'km.pengungsi_id')
+                    ->where(function ($w) {
+                        $w->whereColumn('baru.tanggal_periksa', '>', 'km.tanggal_periksa')
+                            ->orWhere(function ($x) {
+                                $x->whereColumn('baru.tanggal_periksa', 'km.tanggal_periksa')
+                                    ->whereColumn('baru.id', '>', 'km.id');
+                            });
+                    });
+            })
             ->distinct()
-            ->pluck('kondisi_medis.pengungsi_id')
+            ->pluck('km.pengungsi_id')
             ->map(fn ($id) => (int) $id)
             ->all();
     }

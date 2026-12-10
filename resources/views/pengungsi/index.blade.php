@@ -164,7 +164,7 @@
                     <tbody>
                         @foreach ($pengungsi as $p)
                             <tr>
-                                <td class="fw-semibold">
+                                <a href="{{ route('kondisi-medis.index', $p) }}" class="text-decoration-none text-reset">{{ $p->nama }}</a>
                                     {{ $p->nama }}
                                     @if (in_array($p->id, $beratIds, true))
                                         <span class="chip-berat"><i class="bi bi-heart-pulse-fill me-1"></i>Berat</span>
