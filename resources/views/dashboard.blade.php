@@ -43,6 +43,64 @@
                 </div>
             @endforeach
         </div>
+
+        <section class="mt-4" aria-labelledby="judul-tindak-lanjut">
+            <h2 id="judul-tindak-lanjut" class="h4 mb-3">Perlu Ditindaklanjuti</h2>
+            <div class="row g-3">
+                @foreach ($daftarTindakLanjut as $daftar)
+                    <div class="col-12 col-xl-6">
+                        <div class="card h-100" data-list="{{ $daftar['key'] }}">
+                            <div class="card-header bg-body">
+                                <h3 class="h6 mb-0">{{ $daftar['judul'] }}</h3>
+                            </div>
+
+                            @if (! $daftar['tersedia'])
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item text-body-secondary">Belum tersedia</li>
+                                </ul>
+                            @elseif (count($daftar['items']) === 0)
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item text-body-secondary">{{ $daftar['pesanKosong'] }}</li>
+                                </ul>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                @foreach ($daftar['kolom'] as $kolom)
+                                                    <th scope="col">{{ $kolom }}</th>
+                                                @endforeach
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($daftar['items'] as $item)
+                                                <tr data-list-row="{{ $daftar['key'] }}">
+                                                    @foreach ($item['cells'] as $cell)
+                                                        <td>
+                                                            @if (isset($cell['badge']))
+                                                                <span class="badge {{ $cell['badge'] }}">{{ $cell['text'] }}</span>
+                                                            @else
+                                                                {{ $cell['text'] }}
+                                                            @endif
+                                                        </td>
+                                                    @endforeach
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+
+                            @if ($daftar['url'])
+                                <div class="card-footer bg-body">
+                                    <a href="{{ $daftar['url'] }}" class="link-primary small">Lihat semua</a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
     @endif
 </div>
 @endsection
