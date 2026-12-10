@@ -2,6 +2,11 @@
 @section('title', 'Status Laporan')
 
 @section('content')
+@php
+    $status = $laporan->status;
+    $kelas = ['Terverifikasi' => 'bg-success', 'Ditolak' => 'bg-danger'][$status] ?? 'bg-warning text-dark';
+@endphp
+
 <div class="container py-4" style="max-width: 800px">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
@@ -11,7 +16,7 @@
             <p class="text-muted mb-1">Kode pelacakan (simpan untuk memantau laporan Anda)</p>
             <div class="d-flex align-items-center gap-3 mb-3">
                 <h3 class="mb-0">{{ $laporan->kode_pelacakan }}</h3>
-                <span class="badge bg-warning text-dark">{{ $laporan->status }}</span>
+                <span class="badge {{ $kelas }}">{{ $status }}</span>
             </div>
 
             <dl class="row">
@@ -35,6 +40,13 @@
                 <dt class="col-sm-3">Deskripsi</dt>
                 <dd class="col-sm-9">{{ $laporan->deskripsi }}</dd>
             </dl>
+
+            {{-- Hanya alasan penolakan yang tampil ke warga. Catatan internal tidak pernah ditampilkan. --}}
+            @if($status === 'Ditolak' && $laporan->verifikasi?->alasan)
+                <div class="alert alert-danger">
+                    <strong>Alasan penolakan:</strong> {{ $laporan->verifikasi->alasan }}
+                </div>
+            @endif
 
             @if($laporan->foto)
                 <img src="{{ asset('storage/' . $laporan->foto) }}" alt="Foto kejadian"
