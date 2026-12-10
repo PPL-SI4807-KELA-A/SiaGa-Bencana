@@ -70,7 +70,7 @@
         ['key' => 'lapor-kejadian', 'label' => 'Lapor Kejadian', 'route' => 'laporan-kejadian.publik.create'],
         ['key' => 'ajukan-permintaan', 'label' => 'Ajukan Permintaan', 'route' => 'permintaan-mendesak.create'],
         ['key' => 'pengumuman', 'label' => 'Pengumuman', 'route' => 'pengumuman-publik.index'],
-        ['key' => 'kontak', 'label' => 'Kontak Layanan', 'route' => null],
+        ['key' => 'kontak', 'label' => 'Kontak Layanan', 'route' => 'kontak-layanan-publik.index'],
     ];
     $menuAktif = trim($__env->yieldContent('menu_aktif'));
 @endphp

@@ -21,6 +21,7 @@ use App\Http\Controllers\PengumumanPublikController;
 use App\Http\Controllers\TindakLanjutPermintaanController;
 use App\Http\Controllers\KondisiMedisController;
 use App\Http\Controllers\KontakLayananController;
+use App\Http\Controllers\KontakLayananPublikController;
 
 Route::redirect('/', '/posko');
 
@@ -212,3 +213,5 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
         ->parameters(['kontak-layanan' => 'kontakLayanan'])
         ->names('kontak-layanan');
 });
+Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
+    ->name('kontak-layanan-publik.index');
