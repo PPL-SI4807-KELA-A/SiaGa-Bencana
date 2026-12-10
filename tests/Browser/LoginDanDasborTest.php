@@ -54,6 +54,19 @@ class LoginDanDasborTest extends DuskTestCase
         });
     }
 
+    public function test_admin_melihat_bagian_perlu_ditindaklanjuti_di_dasbor(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->mulaiSebagaiTamu($browser)
+                ->visit('/login')
+                ->type('#email', 'admin@siagabencana.test')
+                ->type('#password', 'password')
+                ->press('Masuk')
+                ->waitForLocation('/dasbor')
+                ->assertSee('Perlu Ditindaklanjuti');
+        });
+    }
+
     public function test_kata_sandi_salah_menampilkan_pesan_error(): void
     {
         $this->browse(function (Browser $browser) {
