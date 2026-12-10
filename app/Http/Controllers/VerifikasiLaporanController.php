@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LaporanKejadian;
 use App\Models\VerifikasiLaporan;
 use Illuminate\Http\Request;
+use App\Http\Requests\VerifikasiLaporanRequest;
 
 class VerifikasiLaporanController extends Controller
 {
@@ -48,5 +49,23 @@ class VerifikasiLaporanController extends Controller
         $laporan->load(['kategori', 'verifikasi']);
 
         return view('verifikasi_laporan.show', compact('laporan'));
+    }
+    public function store(VerifikasiLaporanRequest $request, LaporanKejadian $laporan)
+    {
+    if ($laporan->verifikasi()->exists()) {
+        return redirect()->route('verifikasi-laporan.show', $laporan)
+            ->with('error', 'Laporan ini sudah diverifikasi. Ubah atau batalkan hasil yang ada.');
+    }
+
+    $data = $request->validated();
+
+    VerifikasiLaporan::create($data + [
+        'laporan_kejadian_id' => $laporan->id,
+        'user_id' => $request->user()?->id,
+    ]);
+
+    return redirect()
+        ->route('verifikasi-laporan.index', ['tab' => $data['hasil'] === 'Ditolak' ? 'ditolak' : 'terverifikasi'])
+        ->with('success', 'Hasil verifikasi berhasil disimpan.');
     }
 }

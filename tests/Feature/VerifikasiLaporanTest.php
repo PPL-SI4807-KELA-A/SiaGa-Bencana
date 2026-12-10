@@ -120,4 +120,98 @@ public function test_tab_tidak_valid_kembali_ke_menunggu_dan_pencarian_berjalan(
         ->assertSee('LAP-2611-0002')
         ->assertDontSee('LAP-2611-0001');
 }
+public function test_menu_verifikasi_laporan_di_sidebar_mengarah_ke_halaman_verifikasi(): void
+{
+    $this->get(route('verifikasi-laporan.index'))
+        ->assertOk()
+        ->assertSee('href="' . route('verifikasi-laporan.index') . '"', false);
+}
+public function test_terverifikasi_dengan_prioritas_tersimpan_dan_status_berubah(): void
+{
+    $laporan = $this->laporan();
+
+    $this->post(route('verifikasi-laporan.store', $laporan), [
+        'hasil' => 'Terverifikasi',
+        'prioritas' => 'Tinggi',
+        'catatan_internal' => 'Cocok dengan laporan relawan',
+    ])->assertRedirect(route('verifikasi-laporan.index', ['tab' => 'terverifikasi']));
+
+    $this->assertDatabaseHas('verifikasi_laporan', [
+        'laporan_kejadian_id' => $laporan->id,
+        'hasil' => 'Terverifikasi',
+        'prioritas' => 'Tinggi',
+        'user_id' => auth()->id(),
+    ]);
+    $this->assertSame('Terverifikasi', $laporan->fresh()->status);
+}
+
+public function test_terverifikasi_tanpa_prioritas_diperbolehkan(): void
+{
+    $laporan = $this->laporan();
+
+    $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Terverifikasi'])
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('verifikasi_laporan', [
+        'laporan_kejadian_id' => $laporan->id,
+        'prioritas' => null,
+    ]);
+}
+
+public function test_penolakan_wajib_disertai_alasan(): void
+{
+    $laporan = $this->laporan();
+
+    $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Ditolak'])
+        ->assertSessionHasErrors('alasan');
+    $this->assertDatabaseCount('verifikasi_laporan', 0);
+
+    $this->post(route('verifikasi-laporan.store', $laporan), [
+        'hasil' => 'Ditolak',
+        'alasan' => 'Foto bukan lokasi yang dilaporkan',
+    ])->assertSessionHasNoErrors();
+
+    $this->assertSame('Ditolak', $laporan->fresh()->status);
+}
+
+public function test_hasil_dan_prioritas_harus_valid(): void
+{
+    $laporan = $this->laporan();
+
+    $this->post(route('verifikasi-laporan.store', $laporan), [])
+        ->assertSessionHasErrors('hasil');
+
+    $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Mungkin'])
+        ->assertSessionHasErrors('hasil');
+
+    $this->post(route('verifikasi-laporan.store', $laporan), [
+        'hasil' => 'Terverifikasi',
+        'prioritas' => 'Kritis',
+    ])->assertSessionHasErrors('prioritas');
+}
+
+public function test_prioritas_diabaikan_jika_laporan_ditolak(): void
+{
+    $laporan = $this->laporan();
+
+    $this->post(route('verifikasi-laporan.store', $laporan), [
+        'hasil' => 'Ditolak',
+        'alasan' => 'Laporan ganda',
+        'prioritas' => 'Tinggi',
+    ]);
+
+    $this->assertNull(VerifikasiLaporan::firstOrFail()->prioritas);
+}
+
+public function test_laporan_tidak_bisa_diverifikasi_dua_kali(): void
+{
+    $laporan = $this->laporan();
+    $this->verifikasi($laporan);
+
+    $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Ditolak', 'alasan' => 'x'])
+        ->assertRedirect(route('verifikasi-laporan.show', $laporan))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseCount('verifikasi_laporan', 1);
+}
 }
