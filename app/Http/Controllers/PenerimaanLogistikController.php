@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PenerimaanLogistikRequest;
+use App\Http\Requests\UbahJumlahPenerimaanRequest;
 use App\Models\PenerimaanLogistik;
 use App\Models\StokPosko;
 use App\Models\SumberBantuan;
@@ -59,5 +60,35 @@ class PenerimaanLogistikController extends Controller
         return redirect()
             ->route('penerimaan-logistik.index')
             ->with('success', 'Penerimaan logistik berhasil dicatat dan stok diperbarui.');
+    }
+
+    public function edit(Request $request, PenerimaanLogistik $penerimaanLogistik): View
+    {
+        abort_unless($request->user()?->role === 'Relawan Posko', 403);
+
+        $poskoId = $request->user()->posko_id;
+        abort_if($poskoId === null, 403);
+
+        $penerimaan = PenerimaanLogistik::query()
+            ->with(['stokPosko', 'sumberBantuan'])
+            ->where('posko_id', $poskoId)
+            ->findOrFail($penerimaanLogistik->getKey());
+
+        return view('penerimaan_logistik.edit', compact('penerimaan'));
+    }
+
+    public function update(UbahJumlahPenerimaanRequest $request, PenerimaanLogistik $penerimaanLogistik): RedirectResponse
+    {
+        $poskoId = (int) $request->user()->posko_id;
+
+        $this->stokService->ubahJumlahPenerimaan(
+            $penerimaanLogistik,
+            (int) $request->validated('jumlah'),
+            $poskoId,
+        );
+
+        return redirect()
+            ->route('penerimaan-logistik.index')
+            ->with('success', 'Jumlah penerimaan berhasil diperbarui dan stok disesuaikan.');
     }
 }

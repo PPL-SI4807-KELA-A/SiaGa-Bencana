@@ -180,6 +180,10 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
         ->name('penerimaan-logistik.index');
     Route::post('relawan/penerimaan-logistik', [PenerimaanLogistikController::class, 'store'])
         ->name('penerimaan-logistik.store');
+    Route::get('relawan/penerimaan-logistik/{penerimaanLogistik}/edit', [PenerimaanLogistikController::class, 'edit'])
+        ->name('penerimaan-logistik.edit');
+    Route::put('relawan/penerimaan-logistik/{penerimaanLogistik}', [PenerimaanLogistikController::class, 'update'])
+        ->name('penerimaan-logistik.update');
 });
 
 // DAHIF-13
