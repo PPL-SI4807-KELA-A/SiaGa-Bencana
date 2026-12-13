@@ -85,6 +85,7 @@
                             <th scope="col">Sumber bantuan</th>
                             <th scope="col">Barang</th>
                             <th scope="col" class="text-end">Jumlah diterima</th>
+                            <th scope="col">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,10 +95,16 @@
                                 <td>{{ $penerimaan->sumberBantuan?->nama ?? 'Sumber tidak tersedia' }}</td>
                                 <td>{{ $penerimaan->stokPosko?->nama_barang ?? 'Barang tidak tersedia' }}</td>
                                 <td class="text-end">{{ number_format($penerimaan->jumlah) }} {{ $penerimaan->stokPosko?->satuan }}</td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       href="{{ route('penerimaan-logistik.edit', $penerimaan) }}">
+                                        Ubah jumlah
+                                    </a>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-4">Belum ada penerimaan logistik.</td>
+                                <td colspan="5" class="text-center text-muted py-4">Belum ada penerimaan logistik.</td>
                             </tr>
                         @endforelse
                     </tbody>

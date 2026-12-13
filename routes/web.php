@@ -22,6 +22,7 @@ use App\Http\Controllers\TindakLanjutPermintaanController;
 use App\Http\Controllers\KondisiMedisController;
 use App\Http\Controllers\KontakLayananController;
 use App\Http\Controllers\KontakLayananPublikController;
+use App\Http\Controllers\VerifikasiLaporanController;
 
 Route::redirect('/', '/posko');
 
@@ -181,6 +182,10 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
         ->name('penerimaan-logistik.index');
     Route::post('relawan/penerimaan-logistik', [PenerimaanLogistikController::class, 'store'])
         ->name('penerimaan-logistik.store');
+    Route::get('relawan/penerimaan-logistik/{penerimaanLogistik}/edit', [PenerimaanLogistikController::class, 'edit'])
+        ->name('penerimaan-logistik.edit');
+    Route::put('relawan/penerimaan-logistik/{penerimaanLogistik}', [PenerimaanLogistikController::class, 'update'])
+        ->name('penerimaan-logistik.update');
 });
 
 // DAHIF-13
@@ -215,3 +220,10 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
 });
 Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
     ->name('kontak-layanan-publik.index');
+    // DAHIF-18
+        Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
+        Route::prefix('verifikasi-laporan')->name('verifikasi-laporan.')->group(function () {
+        Route::get('/', [VerifikasiLaporanController::class, 'index'])->name('index');
+        Route::get('/{laporan}', [VerifikasiLaporanController::class, 'show'])->name('show');
+    });
+});

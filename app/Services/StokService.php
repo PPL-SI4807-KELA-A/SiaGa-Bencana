@@ -91,6 +91,49 @@ class StokService
         });
     }
 
+    public function ubahJumlahPenerimaan(PenerimaanLogistik $penerimaan, int $jumlah, int $poskoId): PenerimaanLogistik
+    {
+        if ($jumlah < 1 || $jumlah > self::MAKSIMUM_STOK) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Jumlah penerimaan harus di antara 1 dan batas maksimum stok.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($penerimaan, $jumlah, $poskoId): PenerimaanLogistik {
+            $penerimaanTerkini = PenerimaanLogistik::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($penerimaan->getKey());
+
+            $stokTerkini = StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($penerimaanTerkini->stok_posko_id);
+
+            $selisih = $jumlah - $penerimaanTerkini->jumlah;
+
+            if ($selisih < 0 && $stokTerkini->jumlah_stok < abs($selisih)) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Jumlah tidak dapat dikurangi karena sebagian stok sudah digunakan.',
+                ]);
+            }
+
+            if ($selisih > 0 && $stokTerkini->jumlah_stok > self::MAKSIMUM_STOK - $selisih) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Jumlah perubahan melebihi kapasitas stok yang dapat disimpan.',
+                ]);
+            }
+
+            $stokTerkini->jumlah_stok += $selisih;
+            $stokTerkini->save();
+
+            $penerimaanTerkini->jumlah = $jumlah;
+            $penerimaanTerkini->save();
+
+            return $penerimaanTerkini;
+        });
+    }
+
     /** Hapus barang dari daftar stok, hanya jika belum ada transaksi. */
     public function hapusBarang(StokPosko $stok): void
     {
