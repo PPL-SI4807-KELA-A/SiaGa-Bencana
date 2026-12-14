@@ -117,16 +117,20 @@ class PengungsiController extends Controller
     private function idKondisiBerat(?int $poskoId): array
     {
         if (! Schema::hasTable('kondisi_medis')
-            || ! Schema::hasColumns('kondisi_medis', ['pengungsi_id', 'tanggal_periksa', 'tingkat_kondisi'])) {
+            || ! Schema::hasColumns('kondisi_medis', ['pengungsi_id', 'tingkat_kondisi'])) {
             return [];
         }
 
-        return DB::table('kondisi_medis as km')
+        $query = DB::table('kondisi_medis as km')
             ->join('pengungsi', 'pengungsi.id', '=', 'km.pengungsi_id')
             ->when($poskoId, fn ($q) => $q->where('pengungsi.posko_id', $poskoId))
             ->where('pengungsi.status', 'Aktif')
-            ->where('km.tingkat_kondisi', 'Berat')
-            ->whereNotExists(function ($q) {
+            ->where('km.tingkat_kondisi', 'Berat');
+
+        // Bila skema PBI-11 lengkap, gunakan pemeriksaan terbaru. PBI ini tetap
+        // bisa berjalan mandiri pada tabel yang hanya memiliki dua kolom wajib.
+        if (Schema::hasColumns('kondisi_medis', ['tanggal_periksa', 'id'])) {
+            $query->whereNotExists(function ($q) {
                 $q->select(DB::raw(1))
                     ->from('kondisi_medis as baru')
                     ->whereColumn('baru.pengungsi_id', 'km.pengungsi_id')
@@ -137,8 +141,10 @@ class PengungsiController extends Controller
                                     ->whereColumn('baru.id', '>', 'km.id');
                             });
                     });
-            })
-            ->distinct()
+            });
+        }
+
+        return $query->distinct()
             ->pluck('km.pengungsi_id')
             ->map(fn ($id) => (int) $id)
             ->all();
