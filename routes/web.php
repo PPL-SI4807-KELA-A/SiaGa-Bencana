@@ -220,6 +220,7 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
 });
 Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
     ->name('kontak-layanan-publik.index');
+
     // DAHIF-18
         Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
         Route::prefix('verifikasi-laporan')->name('verifikasi-laporan.')->group(function () {
@@ -227,3 +228,4 @@ Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
         Route::get('/{laporan}', [VerifikasiLaporanController::class, 'show'])->name('show');
     });
 });
+
