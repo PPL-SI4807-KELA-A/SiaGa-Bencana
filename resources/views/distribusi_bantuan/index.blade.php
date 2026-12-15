@@ -135,10 +135,21 @@
                                     {{ number_format($distribusi->jumlah) }} {{ $distribusi->stokPosko?->satuan }}
                                 </td>
                                 <td>
-                                    <a class="btn btn-sm btn-outline-primary"
-                                       href="{{ route('distribusi-bantuan.edit', $distribusi) }}">
-                                        Ubah
-                                    </a>
+                                    <div class="d-flex gap-1">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="{{ route('distribusi-bantuan.edit', $distribusi) }}">
+                                            Ubah
+                                        </a>
+                                        <form method="POST"
+                                              action="{{ route('distribusi-bantuan.destroy', $distribusi) }}"
+                                              onsubmit="return confirm('Hapus catatan ini? Jumlah barang akan dikembalikan ke stok posko.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

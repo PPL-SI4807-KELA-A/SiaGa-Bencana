@@ -200,6 +200,8 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
         ->name('distribusi-bantuan.edit');
     Route::put('relawan/distribusi-bantuan/{distribusi}', [DistribusiBantuanController::class, 'update'])
         ->name('distribusi-bantuan.update');
+    Route::delete('relawan/distribusi-bantuan/{distribusi}', [DistribusiBantuanController::class, 'destroy'])
+        ->name('distribusi-bantuan.destroy');
 });
 
 // DAHIF-13

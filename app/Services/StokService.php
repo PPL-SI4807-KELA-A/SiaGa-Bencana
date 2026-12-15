@@ -220,6 +220,34 @@ class StokService
         });
     }
 
+    /** Hapus catatan distribusi dan kembalikan stok secara atomik. */
+    public function hapusDistribusi(DistribusiBantuan $distribusi, int $poskoId): void
+    {
+        DB::transaction(function () use ($distribusi, $poskoId): void {
+            $distribusiTerkini = DistribusiBantuan::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($distribusi->getKey());
+
+            $stok = StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($distribusiTerkini->stok_posko_id);
+
+            $stokSetelahDikembalikan = (int) $stok->jumlah_stok + (int) $distribusiTerkini->jumlah;
+
+            if ($stokSetelahDikembalikan > self::MAKSIMUM_STOK) {
+                throw ValidationException::withMessages([
+                    'hapus' => 'Catatan tidak dapat dihapus karena stok akan melebihi kapasitas maksimum.',
+                ]);
+            }
+
+            $stok->jumlah_stok = $stokSetelahDikembalikan;
+            $stok->save();
+            $distribusiTerkini->delete();
+        });
+    }
+
     public function ubahJumlahPenerimaan(PenerimaanLogistik $penerimaan, int $jumlah, int $poskoId): PenerimaanLogistik
     {
         if ($jumlah < 1 || $jumlah > self::MAKSIMUM_STOK) {

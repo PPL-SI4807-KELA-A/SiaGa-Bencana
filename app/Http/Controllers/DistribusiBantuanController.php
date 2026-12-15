@@ -107,4 +107,16 @@ class DistribusiBantuanController extends Controller
             ->route('distribusi-bantuan.index')
             ->with('success', 'Catatan distribusi berhasil diperbarui dan stok disesuaikan.');
     }
+
+    public function destroy(Request $request, DistribusiBantuan $distribusi): RedirectResponse
+    {
+        $poskoId = (int) $request->user()->posko_id;
+        abort_unless((int) $distribusi->posko_id === $poskoId, 404);
+
+        $this->stokService->hapusDistribusi($distribusi, $poskoId);
+
+        return redirect()
+            ->route('distribusi-bantuan.index')
+            ->with('success', 'Catatan distribusi dihapus dan stok telah dikembalikan.');
+    }
 }
