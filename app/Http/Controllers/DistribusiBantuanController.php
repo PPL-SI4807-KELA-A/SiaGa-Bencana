@@ -9,6 +9,7 @@ use App\Models\StokPosko;
 use App\Services\StokService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -49,6 +50,31 @@ class DistribusiBantuanController extends Controller
                 ->get(),
             'permintaanMendesaks' => $permintaanMendesaks,
             'permintaanTersedia' => $permintaanTersedia,
+        ]);
+    }
+
+    public function rekapAdmin(): View
+    {
+        $rekap = DB::table('distribusi_bantuan as distribusi')
+            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id')
+            ->select(
+                'distribusi.posko_id',
+                'stok.nama_posko',
+                'stok.nama_barang',
+                'stok.satuan',
+            )
+            ->selectRaw('SUM(distribusi.jumlah) AS total_disalurkan')
+            ->selectRaw('COUNT(distribusi.id) AS jumlah_catatan')
+            ->selectRaw('MAX(distribusi.tanggal_distribusi) AS tanggal_terakhir')
+            ->groupBy('distribusi.posko_id', 'stok.nama_posko', 'stok.nama_barang', 'stok.satuan')
+            ->orderBy('stok.nama_posko')
+            ->orderBy('stok.nama_barang')
+            ->paginate(20);
+
+        return view('distribusi_bantuan.rekap-admin', [
+            'rekap' => $rekap,
+            'totalCatatan' => DB::table('distribusi_bantuan')->count(),
+            'totalPosko' => DB::table('distribusi_bantuan')->distinct('posko_id')->count('posko_id'),
         ]);
     }
 

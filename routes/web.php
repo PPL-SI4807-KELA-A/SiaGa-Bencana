@@ -191,6 +191,11 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
 });
 
 // DAHIF-16
+Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
+    Route::get('admin/distribusi-bantuan', [DistribusiBantuanController::class, 'rekapAdmin'])
+        ->name('admin.distribusi-bantuan.index');
+});
+
 Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
     Route::get('relawan/distribusi-bantuan', [DistribusiBantuanController::class, 'index'])
         ->name('distribusi-bantuan.index');
