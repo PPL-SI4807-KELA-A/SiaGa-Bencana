@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FasilitasPosko;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -125,6 +126,48 @@ class FasilitasPoskoTest extends TestCase
 
         $this->actingAs($relawan)->get(route('fasilitas-posko.index'))
             ->assertOk()->assertSee('table-danger', false)->assertSee('Rusak Berat');
+    }
+
+    public function test_relawan_sees_last_updated_column_and_time_after_updating_facility(): void
+    {
+        $relawan = User::factory()->relawanPosko(11)->create();
+        $fasilitas = FasilitasPosko::create($this->data(11, 'Tenda'));
+        $waktuUbah = Carbon::parse('2026-12-12 14:35:00', config('app.timezone'));
+
+        Carbon::setTestNow($waktuUbah);
+        try {
+            $this->actingAs($relawan)->put(route('fasilitas-posko.update', $fasilitas), [
+                'jenis_fasilitas' => 'Tenda Utama', 'jumlah' => 4, 'kondisi' => 'Baik',
+            ])->assertRedirect(route('fasilitas-posko.index'));
+
+            $this->get(route('fasilitas-posko.index'))
+                ->assertOk()
+                ->assertSee('Terakhir Diubah')
+                ->assertSee($waktuUbah->format('d/m/Y H:i'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_admin_sees_last_updated_column_and_time_after_facility_update(): void
+    {
+        $relawan = User::factory()->relawanPosko(11)->create();
+        $fasilitas = FasilitasPosko::create($this->data(11, 'Tenda'));
+        $waktuUbah = Carbon::parse('2026-12-12 14:35:00', config('app.timezone'));
+
+        Carbon::setTestNow($waktuUbah);
+        try {
+            $this->actingAs($relawan)->put(route('fasilitas-posko.update', $fasilitas), [
+                'jenis_fasilitas' => 'Tenda Utama', 'jumlah' => 4, 'kondisi' => 'Baik',
+            ])->assertRedirect(route('fasilitas-posko.index'));
+
+            $this->actingAs(User::factory()->create())->get(route('fasilitas-posko.index'))
+                ->assertOk()
+                ->assertSee('Terakhir Diubah')
+                ->assertSee($waktuUbah->format('d/m/Y H:i'));
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     private function data(int $poskoId, string $jenis, string $kondisi = 'Baik'): array
