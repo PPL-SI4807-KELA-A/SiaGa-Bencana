@@ -196,6 +196,10 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
         ->name('distribusi-bantuan.index');
     Route::post('relawan/distribusi-bantuan', [DistribusiBantuanController::class, 'store'])
         ->name('distribusi-bantuan.store');
+    Route::get('relawan/distribusi-bantuan/{distribusi}/edit', [DistribusiBantuanController::class, 'edit'])
+        ->name('distribusi-bantuan.edit');
+    Route::put('relawan/distribusi-bantuan/{distribusi}', [DistribusiBantuanController::class, 'update'])
+        ->name('distribusi-bantuan.update');
 });
 
 // DAHIF-13

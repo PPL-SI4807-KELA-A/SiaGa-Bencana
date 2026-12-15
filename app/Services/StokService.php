@@ -130,6 +130,96 @@ class StokService
         });
     }
 
+    /** Perbarui catatan distribusi dan selaraskan stok dalam satu transaksi. */
+    public function ubahDistribusi(DistribusiBantuan $distribusi, array $data, int $poskoId): DistribusiBantuan
+    {
+        $jumlahBaru = (int) ($data['jumlah'] ?? 0);
+
+        if ($jumlahBaru < 1 || $jumlahBaru > self::MAKSIMUM_STOK) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Jumlah distribusi harus di antara 1 dan batas maksimum stok.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($distribusi, $data, $jumlahBaru, $poskoId): DistribusiBantuan {
+            $distribusiTerkini = DistribusiBantuan::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($distribusi->getKey());
+
+            $stokLamaId = (int) $distribusiTerkini->stok_posko_id;
+            $stokBaruId = (int) $data['stok_posko_id'];
+            $stokIds = collect([$stokLamaId, $stokBaruId])->unique()->sort()->values();
+            $stokTerkini = StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->whereIn('id', $stokIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($stokTerkini->count() !== $stokIds->count()) {
+                throw ValidationException::withMessages([
+                    'stok_posko_id' => 'Barang stok tidak tersedia di posko Anda.',
+                ]);
+            }
+
+            $stokLama = $stokTerkini->get($stokLamaId);
+            $stokBaru = $stokTerkini->get($stokBaruId);
+            $jumlahLama = (int) $distribusiTerkini->jumlah;
+
+            if ($stokLamaId === $stokBaruId) {
+                $sisaStok = (int) $stokBaru->jumlah_stok + $jumlahLama - $jumlahBaru;
+
+                if ($sisaStok < 0) {
+                    throw ValidationException::withMessages([
+                        'jumlah' => 'Jumlah distribusi melebihi stok yang tersedia.',
+                    ]);
+                }
+
+                if ($sisaStok > self::MAKSIMUM_STOK) {
+                    throw ValidationException::withMessages([
+                        'jumlah' => 'Stok tidak dapat dikembalikan karena sudah mencapai kapasitas maksimum.',
+                    ]);
+                }
+
+                $stokBaru->jumlah_stok = $sisaStok;
+                $stokBaru->save();
+            } else {
+                $stokLamaSetelahDikembalikan = (int) $stokLama->jumlah_stok + $jumlahLama;
+
+                if ($stokLamaSetelahDikembalikan > self::MAKSIMUM_STOK) {
+                    throw ValidationException::withMessages([
+                        'stok_posko_id' => 'Barang lama tidak dapat dikembalikan karena stoknya sudah mencapai kapasitas maksimum.',
+                    ]);
+                }
+
+                if ((int) $stokBaru->jumlah_stok < $jumlahBaru) {
+                    throw ValidationException::withMessages([
+                        'jumlah' => 'Jumlah distribusi melebihi stok barang yang dipilih.',
+                    ]);
+                }
+
+                $stokLama->jumlah_stok = $stokLamaSetelahDikembalikan;
+                $stokLama->save();
+
+                $stokBaru->jumlah_stok -= $jumlahBaru;
+                $stokBaru->save();
+            }
+
+            $distribusiTerkini->fill([
+                'tanggal_distribusi' => $data['tanggal_distribusi'],
+                'penerima' => $data['penerima'],
+                'stok_posko_id' => $stokBaruId,
+                'permintaan_mendesak_id' => $data['permintaan_mendesak_id'] ?? null,
+                'jumlah' => $jumlahBaru,
+            ]);
+            $distribusiTerkini->save();
+
+            return $distribusiTerkini;
+        });
+    }
+
     public function ubahJumlahPenerimaan(PenerimaanLogistik $penerimaan, int $jumlah, int $poskoId): PenerimaanLogistik
     {
         if ($jumlah < 1 || $jumlah > self::MAKSIMUM_STOK) {

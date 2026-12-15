@@ -72,4 +72,39 @@ class DistribusiBantuanController extends Controller
             ->route('distribusi-bantuan.index')
             ->with('success', 'Distribusi bantuan berhasil dicatat dan stok diperbarui.');
     }
+
+    public function edit(Request $request, DistribusiBantuan $distribusi): View
+    {
+        $poskoId = (int) $request->user()->posko_id;
+        abort_unless((int) $distribusi->posko_id === $poskoId, 404);
+
+        $permintaanTersedia = Schema::hasTable('permintaan_mendesak');
+        $permintaanMendesaks = $permintaanTersedia
+            ? PermintaanMendesak::query()
+                ->orderByDesc('created_at')
+                ->get(['id', 'kode_pelacakan', 'jenis_kebutuhan', 'posko'])
+            : collect();
+
+        return view('distribusi_bantuan.edit', [
+            'distribusi' => $distribusi->load('stokPosko'),
+            'stokPoskos' => StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->orderBy('nama_barang')
+                ->get(),
+            'permintaanMendesaks' => $permintaanMendesaks,
+            'permintaanTersedia' => $permintaanTersedia,
+        ]);
+    }
+
+    public function update(DistribusiBantuanRequest $request, DistribusiBantuan $distribusi): RedirectResponse
+    {
+        $poskoId = (int) $request->user()->posko_id;
+        abort_unless((int) $distribusi->posko_id === $poskoId, 404);
+
+        $this->stokService->ubahDistribusi($distribusi, $request->validated(), $poskoId);
+
+        return redirect()
+            ->route('distribusi-bantuan.index')
+            ->with('success', 'Catatan distribusi berhasil diperbarui dan stok disesuaikan.');
+    }
 }

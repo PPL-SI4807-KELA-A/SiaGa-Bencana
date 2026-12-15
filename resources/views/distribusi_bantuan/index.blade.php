@@ -119,6 +119,7 @@
                                 <th scope="col">Permintaan</th>
                             @endif
                             <th scope="col" class="text-end">Jumlah</th>
+                            <th scope="col">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -133,10 +134,16 @@
                                 <td class="text-end">
                                     {{ number_format($distribusi->jumlah) }} {{ $distribusi->stokPosko?->satuan }}
                                 </td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       href="{{ route('distribusi-bantuan.edit', $distribusi) }}">
+                                        Ubah
+                                    </a>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $permintaanTersedia ? 5 : 4 }}" class="text-center text-muted py-4">
+                                <td colspan="{{ $permintaanTersedia ? 6 : 5 }}" class="text-center text-muted py-4">
                                     Belum ada distribusi bantuan.
                                 </td>
                             </tr>
