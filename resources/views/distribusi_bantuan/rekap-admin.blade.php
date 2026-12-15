@@ -6,6 +6,46 @@
 
 @section('content')
 <div class="container-fluid py-4">
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form method="GET" action="{{ route('admin.distribusi-bantuan.index') }}" class="card border-0 shadow-sm mb-4">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="posko_id">Posko</label>
+                <select class="form-select" id="posko_id" name="posko_id">
+                    <option value="">Semua posko</option>
+                    @foreach ($pilihanPosko as $posko)
+                        <option value="{{ $posko->posko_id }}" @selected((string) ($filter['posko_id'] ?? '') === (string) $posko->posko_id)>
+                            {{ $posko->nama_posko }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="tanggal_mulai">Dari tanggal</label>
+                <input class="form-control" type="date" id="tanggal_mulai" name="tanggal_mulai"
+                       value="{{ $filter['tanggal_mulai'] ?? '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="tanggal_selesai">Sampai tanggal</label>
+                <input class="form-control" type="date" id="tanggal_selesai" name="tanggal_selesai"
+                       value="{{ $filter['tanggal_selesai'] ?? '' }}">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sg">Terapkan</button>
+                <a href="{{ route('admin.distribusi-bantuan.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
             <section class="card border-0 shadow-sm h-100" aria-label="Jumlah catatan distribusi">

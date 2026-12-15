@@ -34,6 +34,26 @@ class DistribusiBantuanRekapTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_filter_posko_dan_rentang_tanggal_membatasi_rekap(): void
+    {
+        $stokPoskoUtama = $this->buatStok(1, 'Posko Utama');
+        $stokPoskoUtara = $this->buatStok(2, 'Posko Sektor Utara');
+        $this->buatDistribusi($stokPoskoUtama, 1, 5, '2026-12-15');
+        $this->buatDistribusi($stokPoskoUtama, 1, 2, '2026-12-14');
+        $this->buatDistribusi($stokPoskoUtara, 2, 4, '2026-12-15');
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('admin.distribusi-bantuan.index', [
+                'posko_id' => 1,
+                'tanggal_mulai' => '2026-12-15',
+                'tanggal_selesai' => '2026-12-15',
+            ]))
+            ->assertOk()
+            ->assertSee('5 karung')
+            ->assertDontSee('7 karung')
+            ->assertDontSee('<td>Posko Sektor Utara</td>', false);
+    }
+
     private function buatStok(int $poskoId, string $namaPosko): StokPosko
     {
         return StokPosko::create([
@@ -48,11 +68,11 @@ class DistribusiBantuanRekapTest extends TestCase
         ]);
     }
 
-    private function buatDistribusi(StokPosko $stok, int $poskoId, int $jumlah): void
+    private function buatDistribusi(StokPosko $stok, int $poskoId, int $jumlah, string $tanggal = '2026-12-15'): void
     {
         DistribusiBantuan::create([
             'posko_id' => $poskoId,
-            'tanggal_distribusi' => '2026-12-15',
+            'tanggal_distribusi' => $tanggal,
             'penerima' => 'Warga terdampak',
             'stok_posko_id' => $stok->id,
             'jumlah' => $jumlah,

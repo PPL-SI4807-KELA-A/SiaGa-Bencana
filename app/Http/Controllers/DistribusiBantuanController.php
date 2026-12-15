@@ -53,10 +53,41 @@ class DistribusiBantuanController extends Controller
         ]);
     }
 
-    public function rekapAdmin(): View
+    public function rekapAdmin(Request $request): View
     {
-        $rekap = DB::table('distribusi_bantuan as distribusi')
-            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id')
+        $rules = [
+            'posko_id' => ['nullable', 'integer', 'min:1'],
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        if ($request->query('tanggal_mulai')) {
+            $rules['tanggal_selesai'][] = 'after_or_equal:tanggal_mulai';
+        }
+
+        $filter = $request->validate($rules, [
+            'posko_id.integer' => 'Posko yang dipilih tidak valid.',
+            'tanggal_mulai.date_format' => 'Tanggal awal harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.date_format' => 'Tanggal akhir harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal awal.',
+        ]);
+
+        $queryDasar = DB::table('distribusi_bantuan as distribusi')
+            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id');
+
+        if (! empty($filter['posko_id'])) {
+            $queryDasar->where('distribusi.posko_id', (int) $filter['posko_id']);
+        }
+
+        if (! empty($filter['tanggal_mulai'])) {
+            $queryDasar->whereDate('distribusi.tanggal_distribusi', '>=', $filter['tanggal_mulai']);
+        }
+
+        if (! empty($filter['tanggal_selesai'])) {
+            $queryDasar->whereDate('distribusi.tanggal_distribusi', '<=', $filter['tanggal_selesai']);
+        }
+
+        $rekap = (clone $queryDasar)
             ->select(
                 'distribusi.posko_id',
                 'stok.nama_posko',
@@ -69,12 +100,23 @@ class DistribusiBantuanController extends Controller
             ->groupBy('distribusi.posko_id', 'stok.nama_posko', 'stok.nama_barang', 'stok.satuan')
             ->orderBy('stok.nama_posko')
             ->orderBy('stok.nama_barang')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
+
+        $pilihanPosko = DB::table('distribusi_bantuan as distribusi')
+            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id')
+            ->select('distribusi.posko_id')
+            ->selectRaw('MAX(stok.nama_posko) AS nama_posko')
+            ->groupBy('distribusi.posko_id')
+            ->orderBy('nama_posko')
+            ->get();
 
         return view('distribusi_bantuan.rekap-admin', [
             'rekap' => $rekap,
-            'totalCatatan' => DB::table('distribusi_bantuan')->count(),
-            'totalPosko' => DB::table('distribusi_bantuan')->distinct('posko_id')->count('posko_id'),
+            'totalCatatan' => (clone $queryDasar)->count('distribusi.id'),
+            'totalPosko' => (clone $queryDasar)->distinct()->count('distribusi.posko_id'),
+            'pilihanPosko' => $pilihanPosko,
+            'filter' => $filter,
         ]);
     }
 
