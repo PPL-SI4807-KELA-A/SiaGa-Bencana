@@ -5,6 +5,10 @@
 @section('subjudul', $pengungsi->nama)
 @section('menu_aktif', 'pengungsi')
 
+@php
+    $bukaModal = $bisaKelola && $errors->any();
+@endphp
+
 @push('styles')
 <style>
     .kontak-page .stat-label { font-size: .6875rem; color: var(--sg-muted); }
@@ -43,6 +47,11 @@
     <div class="sg-card overflow-hidden">
         <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
             <h2 class="fs-6 fw-bold mb-0">Kontak Keluarga yang Dapat Dihubungi</h2>
+            @if ($bisaKelola)
+                <button type="button" id="btnTambahKontak" class="btn btn-sg" data-bs-toggle="modal" data-bs-target="#modalKontak">
+                    <i class="bi bi-plus-lg me-1"></i>Tambah Kontak
+                </button>
+            @endif
         </div>
 
         @if ($kontak->isEmpty())
@@ -78,4 +87,67 @@
         @endif
     </div>
 </div>
+
+@if ($bisaKelola)
+<div class="modal fade" id="modalKontak" tabindex="-1" aria-labelledby="judulModalKontak" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="{{ route('kontak-darurat.store', $pengungsi) }}" class="modal-content border-0" style="border-radius: 14px; overflow: hidden;">
+            @csrf
+            <div class="modal-header">
+                <h2 class="modal-title fs-5 fw-bold" id="judulModalKontak"><i class="bi bi-telephone-plus me-2"></i>Tambah Kontak Darurat</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="nama_kontak" class="form-label fw-semibold">Nama kontak <span class="text-danger">*</span></label>
+                    <input id="nama_kontak" name="nama_kontak" type="text" maxlength="100" placeholder="Nama keluarga yang dapat dihubungi" value="{{ old('nama_kontak') }}" class="form-control @error('nama_kontak') is-invalid @enderror" required>
+                    @error('nama_kontak') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+
+                <div class="mb-3">
+                    <label for="hubungan" class="form-label fw-semibold">Hubungan <span class="text-danger">*</span></label>
+                    <input id="hubungan" name="hubungan" type="text" list="daftarHubungan" maxlength="50" placeholder="Pilih atau ketik hubungan" value="{{ old('hubungan') }}" class="form-control @error('hubungan') is-invalid @enderror" required>
+                    <datalist id="daftarHubungan">
+                        @foreach ($sarankanHubungan as $hubungan)
+                            <option value="{{ $hubungan }}">
+                        @endforeach
+                    </datalist>
+                    @error('hubungan') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+
+                <div>
+                    <label for="no_telepon" class="form-label fw-semibold">Nomor telepon <span class="text-danger">*</span></label>
+                    <input id="no_telepon" name="no_telepon" type="tel" inputmode="numeric" maxlength="13" placeholder="10 sampai 13 digit angka" value="{{ old('no_telepon') }}" class="form-control @error('no_telepon') is-invalid @enderror" required>
+                    @error('no_telepon')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @else
+                        <div class="form-text">Hanya angka, tanpa spasi atau tanda hubung.</div>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="modal-footer modal-footer-soft">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-sg"><i class="bi bi-check2 me-1"></i>Simpan Kontak</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 @endsection
+
+@push('scripts')
+@if ($bisaKelola)
+<script>
+    (function () {
+        const modalEl = document.getElementById('modalKontak');
+        const bukaKarenaError = @json($bukaModal);
+
+        if (bukaKarenaError) {
+            new bootstrap.Modal(modalEl).show();
+        }
+    })();
+</script>
+@endif
+@endpush

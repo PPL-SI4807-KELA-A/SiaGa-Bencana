@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\KontakDaruratRequest;
 use App\Models\KontakDarurat;
 use App\Models\Pengungsi;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -26,6 +28,20 @@ class KontakDaruratController extends Controller
             'bisaKelola' => Pengungsi::bolehKelola(Auth::user()),
             'sarankanHubungan' => KontakDarurat::SARAN_HUBUNGAN,
         ]);
+    }
+
+    public function store(KontakDaruratRequest $request, Pengungsi $pengungsi): RedirectResponse
+    {
+        $this->pastikanBolehMengelola($pengungsi);
+
+        KontakDarurat::create([
+            ...$request->validated(),
+            'pengungsi_id' => $pengungsi->id,
+        ]);
+
+        return redirect()
+            ->route('kontak-darurat.index', $pengungsi)
+            ->with('success', 'Kontak darurat berhasil ditambahkan.');
     }
 
     /** Admin boleh melihat semua; relawan hanya pengungsi di poskonya. */
