@@ -6,13 +6,18 @@
 @section('menu_aktif', 'pengungsi')
 
 @php
-    $bukaModal = $bisaKelola && $errors->any();
+    $editId = old('_kontak_id');
+    $bukaModal = $bisaKelola && $errors->any() && $editId !== null;
+    $modalEdit = $bukaModal && $editId !== 'baru';
+    $formAction = $modalEdit ? route('kontak-darurat.update', $editId) : route('kontak-darurat.store', $pengungsi);
 @endphp
 
 @push('styles')
 <style>
     .kontak-page .stat-label { font-size: .6875rem; color: var(--sg-muted); }
     .kontak-page .table thead th { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sg-muted); font-weight: 600; background: #FAF6EE; }
+    .kontak-page .btn-icon { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--sg-card-border); background: #fff; color: var(--sg-accent); border-radius: 8px; }
+    .kontak-page .btn-icon:hover { background: #F5EBDD; }
     .kontak-page .nav-tabs { border-bottom: 1px solid var(--sg-card-border); }
     .kontak-page .nav-tabs .nav-link { color: var(--sg-muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .7rem 1rem; }
     .kontak-page .nav-tabs .nav-link.active { color: var(--sg-accent); border-bottom-color: var(--sg-accent); background: transparent; font-weight: 600; }
@@ -67,6 +72,7 @@
                             <th>Nama Kontak</th>
                             <th>Hubungan</th>
                             <th>Nomor Telepon</th>
+                            @if ($bisaKelola)<th class="text-end">Aksi</th>@endif
                         </tr>
                     </thead>
                     <tbody>
@@ -75,6 +81,17 @@
                                 <td class="fw-semibold">{{ $item->nama_kontak }}</td>
                                 <td>{{ $item->hubungan }}</td>
                                 <td><a href="tel:{{ $item->no_telepon }}" class="text-decoration-none">{{ $item->no_telepon }}</a></td>
+                                @if ($bisaKelola)
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn-icon" data-bs-toggle="modal" data-bs-target="#modalKontak"
+                                                data-update-url="{{ route('kontak-darurat.update', $item) }}"
+                                                data-id="{{ $item->id }}"
+                                                data-nama="{{ $item->nama_kontak }}"
+                                                data-hubungan="{{ $item->hubungan }}"
+                                                data-telepon="{{ $item->no_telepon }}"
+                                                aria-label="Ubah kontak {{ $item->nama_kontak }}"><i class="bi bi-pencil"></i></button>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -91,10 +108,12 @@
 @if ($bisaKelola)
 <div class="modal fade" id="modalKontak" tabindex="-1" aria-labelledby="judulModalKontak" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" action="{{ route('kontak-darurat.store', $pengungsi) }}" class="modal-content border-0" style="border-radius: 14px; overflow: hidden;">
+        <form method="POST" id="formKontak" action="{{ $formAction }}" class="modal-content border-0" style="border-radius: 14px; overflow: hidden;">
             @csrf
+            <input type="hidden" name="_method" id="inputMethod" value="{{ $modalEdit ? 'PUT' : 'POST' }}">
+            <input type="hidden" name="_kontak_id" id="inputId" value="{{ $modalEdit ? $editId : 'baru' }}">
             <div class="modal-header">
-                <h2 class="modal-title fs-5 fw-bold" id="judulModalKontak"><i class="bi bi-telephone-plus me-2"></i>Tambah Kontak Darurat</h2>
+                <h2 class="modal-title fs-5 fw-bold" id="judulModalKontak"><i class="bi bi-telephone-plus me-2"></i><span id="teksJudul">{{ $modalEdit ? 'Ubah Kontak Darurat' : 'Tambah Kontak Darurat' }}</span></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
@@ -142,7 +161,34 @@
 <script>
     (function () {
         const modalEl = document.getElementById('modalKontak');
-        const bukaKarenaError = @json($bukaModal);
+        const form = document.getElementById('formKontak');
+        const storeUrl = @json(route('kontak-darurat.store', $pengungsi));
+        let bukaKarenaError = @json($bukaModal);
+
+        function isi(data) {
+            form.elements.nama_kontak.value = data.nama || '';
+            form.elements.hubungan.value = data.hubungan || '';
+            form.elements.no_telepon.value = data.telepon || '';
+        }
+
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            if (bukaKarenaError) {
+                bukaKarenaError = false;
+                return;
+            }
+
+            const tombol = event.relatedTarget;
+            const edit = tombol && tombol.dataset.updateUrl;
+            document.getElementById('teksJudul').textContent = edit ? 'Ubah Kontak Darurat' : 'Tambah Kontak Darurat';
+            document.getElementById('inputMethod').value = edit ? 'PUT' : 'POST';
+            document.getElementById('inputId').value = edit ? tombol.dataset.id : 'baru';
+            form.action = edit ? tombol.dataset.updateUrl : storeUrl;
+            isi(edit ? {
+                nama: tombol.dataset.nama,
+                hubungan: tombol.dataset.hubungan,
+                telepon: tombol.dataset.telepon,
+            } : {});
+        });
 
         if (bukaKarenaError) {
             new bootstrap.Modal(modalEl).show();

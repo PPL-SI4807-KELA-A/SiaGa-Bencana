@@ -44,6 +44,18 @@ class KontakDaruratController extends Controller
             ->with('success', 'Kontak darurat berhasil ditambahkan.');
     }
 
+    public function update(KontakDaruratRequest $request, KontakDarurat $kontakDarurat): RedirectResponse
+    {
+        $pengungsi = Pengungsi::query()->findOrFail($kontakDarurat->pengungsi_id);
+        $this->pastikanBolehMengelola($pengungsi);
+
+        $kontakDarurat->update($request->validated());
+
+        return redirect()
+            ->route('kontak-darurat.index', $pengungsi)
+            ->with('success', 'Kontak darurat berhasil diperbarui.');
+    }
+
     /** Admin boleh melihat semua; relawan hanya pengungsi di poskonya. */
     private function pastikanBolehMelihat(Pengungsi $pengungsi): void
     {
