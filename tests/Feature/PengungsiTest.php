@@ -239,6 +239,44 @@ class PengungsiTest extends TestCase
         $this->assertDatabaseMissing('pengungsi', ['nama' => 'Baru']);
     }
 
+    public function test_admin_melihat_tombol_pintasan_tanpa_tombol_ubah_dan_hapus(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $this->posko('Posko Beta');
+        $pengungsi = Pengungsi::create($this->data([
+            'posko_id' => $posko->id,
+            'nama' => 'Hendra Gunawan',
+        ]));
+
+        $this->actingAs($this->admin())
+            ->get(route('pengungsi.index'))
+            ->assertOk()
+            ->assertSee('Kondisi medis Hendra Gunawan')
+            ->assertSee('Kontak darurat Hendra Gunawan')
+            ->assertSee(route('kontak-darurat.index', $pengungsi), false)
+            ->assertDontSee('Ubah Hendra Gunawan')
+            ->assertDontSee('Hapus Hendra Gunawan')
+            ->assertDontSee('Tambah Pengungsi');
+    }
+
+    public function test_relawan_melihat_tombol_pintasan_ubah_dan_hapus(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $this->posko('Posko Beta');
+        $pengungsi = Pengungsi::create($this->data([
+            'posko_id' => $posko->id,
+            'nama' => 'Hendra Gunawan',
+        ]));
+
+        $this->actingAs($this->relawan($posko))
+            ->get(route('pengungsi.index'))
+            ->assertOk()
+            ->assertSee('Kondisi medis Hendra Gunawan')
+            ->assertSee('Kontak darurat Hendra Gunawan')
+            ->assertSee('Ubah Hendra Gunawan')
+            ->assertSee('Hapus Hendra Gunawan');
+    }
+
     public function test_relawan_posko_2_tidak_melihat_data_pengungsi_posko_1(): void
     {
         $posko1 = $this->poskoDenganId(1, 'Posko Satu');

@@ -20,6 +20,8 @@ use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengumumanPublikController;
 use App\Http\Controllers\TindakLanjutPermintaanController;
 use App\Http\Controllers\KondisiMedisController;
+use App\Http\Controllers\KontakLayananController;
+use App\Http\Controllers\KontakLayananPublikController;
 use App\Http\Controllers\VerifikasiLaporanController;
 
 Route::redirect('/', '/posko');
@@ -31,6 +33,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1')
         ->name('login.proses');
 });
+
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
@@ -207,6 +210,18 @@ Route::middleware('auth')->group(function () {
         Route::put('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'update'])->name('kondisi-medis.update');
         Route::delete('relawan/kondisi-medis/{kondisiMedis}', [\App\Http\Controllers\KondisiMedisController::class, 'destroy'])->name('kondisi-medis.destroy');
     });
+});
+
+// DAHIF-14
+Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
+    Route::resource('admin/kontak-layanan', KontakLayananController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+        ->parameters(['kontak-layanan' => 'kontakLayanan'])
+        ->names('kontak-layanan');
+});
+Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
+    ->name('kontak-layanan-publik.index');
+
     // DAHIF-18
         Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
         Route::prefix('verifikasi-laporan')->name('verifikasi-laporan.')->group(function () {
@@ -217,4 +232,20 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{laporan}', [VerifikasiLaporanController::class, 'destroy'])->name('destroy');
     });
 });
+
+// DAHIF-12
+Route::middleware('auth')->group(function () {
+    Route::get('relawan/pengungsi/{pengungsi}/kontak-darurat', [\App\Http\Controllers\KontakDaruratController::class, 'index'])
+        ->middleware('peran:Admin BPBD,Relawan Posko')
+        ->name('kontak-darurat.index');
+
+    Route::middleware('peran:Relawan Posko')->group(function () {
+        Route::post('relawan/pengungsi/{pengungsi}/kontak-darurat', [\App\Http\Controllers\KontakDaruratController::class, 'store'])
+            ->name('kontak-darurat.store');
+        Route::put('relawan/kontak-darurat/{kontakDarurat}', [\App\Http\Controllers\KontakDaruratController::class, 'update'])
+            ->name('kontak-darurat.update');
+        Route::delete('relawan/kontak-darurat/{kontakDarurat}', [\App\Http\Controllers\KontakDaruratController::class, 'destroy'])
+            ->name('kontak-darurat.destroy');
+    });
 });
+

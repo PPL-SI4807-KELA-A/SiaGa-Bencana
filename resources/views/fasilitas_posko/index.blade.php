@@ -41,7 +41,7 @@
         @else
             <div class="table-responsive border-top">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th>Jenis Fasilitas</th>@if ($admin)<th>Posko</th>@endif<th>Jumlah</th><th>Kondisi</th><th>Keterangan</th>@unless ($admin)<th class="text-end">Aksi</th>@endunless</tr></thead>
+                    <thead><tr><th>Jenis Fasilitas</th>@if ($admin)<th>Posko</th>@endif<th>Jumlah</th><th>Kondisi</th><th>Keterangan</th><th>Terakhir Diubah</th>@unless ($admin)<th class="text-end">Aksi</th>@endunless</tr></thead>
                     <tbody>
                     @foreach ($fasilitas as $item)
                         <tr @class(['table-danger' => $item->kondisi === 'Rusak Berat'])>
@@ -50,6 +50,7 @@
                             <td>{{ $item->jumlah }}</td>
                             <td><span class="badge {{ \App\Models\FasilitasPosko::WARNA_KONDISI[$item->kondisi] ?? 'bg-secondary' }}">{{ $item->kondisi }}</span></td>
                             <td>{{ $item->keterangan ?: '—' }}</td>
+                            <td>{{ $item->updated_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '-' }}</td>
                             @unless ($admin)
                                 <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ route('fasilitas-posko.edit', $item) }}">Ubah</a> <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#modalHapus" data-url="{{ route('fasilitas-posko.destroy', $item) }}" data-nama="{{ $item->jenis_fasilitas }}">Hapus</button></td>
                             @endunless
