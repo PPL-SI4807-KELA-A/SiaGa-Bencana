@@ -177,6 +177,8 @@
                                 <td><span class="pill {{ \App\Models\Pengungsi::WARNA_STATUS[$p->status] ?? 'pill-muted' }}">{{ $p->status }}</span></td>
                                 @if ($bisaKelola)
                                 <td class="text-end text-nowrap">
+                                    <a href="{{ route('kondisi-medis.index', $p) }}" class="btn-icon text-decoration-none" title="Kondisi medis" aria-label="Kondisi medis {{ $p->nama }}"><i class="bi bi-heart-pulse"></i></a>
+                                    <a href="{{ route('kontak-darurat.index', $p) }}" class="btn-icon text-decoration-none" title="Kontak darurat" aria-label="Kontak darurat {{ $p->nama }}"><i class="bi bi-telephone"></i></a>
                                     <button type="button" class="btn-icon" data-bs-toggle="modal" data-bs-target="#modalPengungsi"
                                             data-update-url="{{ route('pengungsi.update', $p) }}"
                                             data-id="{{ $p->id }}"
