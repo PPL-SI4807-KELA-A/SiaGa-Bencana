@@ -40,6 +40,35 @@ class WilayahTerdampakTest extends TestCase
         ]);
     }
 
+    public function test_matching_district_and_village_pair_is_accepted(): void
+    {
+        $data = $this->validData();
+
+        $this->post(route('wilayah-terdampak.store'), $data)
+            ->assertRedirect(route('wilayah-terdampak.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('wilayah_terdampak', [
+            'kecamatan' => 'Bojongsoang',
+            'desa_kelurahan' => 'Bojongsoang',
+        ]);
+    }
+
+    public function test_village_that_does_not_belong_to_selected_district_is_rejected(): void
+    {
+        $data = $this->validData();
+        $data['kecamatan'] = 'Dayeuhkolot';
+
+        $this->from(route('wilayah-terdampak.create'))
+            ->post(route('wilayah-terdampak.store'), $data)
+            ->assertRedirect(route('wilayah-terdampak.create'))
+            ->assertSessionHasErrors([
+                'desa_kelurahan' => 'Desa/kelurahan tidak sesuai dengan kecamatan.',
+            ]);
+
+        $this->assertDatabaseCount('wilayah_terdampak', 0);
+    }
+
     public function test_required_fields_are_validated(): void
     {
         $this->from(route('wilayah-terdampak.create'))
