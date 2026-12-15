@@ -131,6 +131,103 @@ class KontakDaruratTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_kontak_berhasil_diubah(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+        $kontak = KontakDarurat::create($this->dataKontak(['pengungsi_id' => $pengungsi->id]));
+
+        $this->actingAs($this->relawan($posko))
+            ->put(route('kontak-darurat.update', $kontak), $this->dataKontak([
+                'nama_kontak' => 'Maya Gunawan Baru',
+                'hubungan' => 'Ibu',
+                'no_telepon' => '081234567891',
+            ]))
+            ->assertRedirect(route('kontak-darurat.index', $pengungsi))
+            ->assertSessionHas('success', 'Kontak darurat berhasil diperbarui.');
+
+        $this->assertDatabaseHas('kontak_darurat', [
+            'id' => $kontak->id,
+            'nama_kontak' => 'Maya Gunawan Baru',
+            'hubungan' => 'Ibu',
+            'no_telepon' => '081234567891',
+        ]);
+    }
+
+    public function test_kontak_berhasil_dihapus(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+        $kontak = KontakDarurat::create($this->dataKontak(['pengungsi_id' => $pengungsi->id]));
+
+        $this->actingAs($this->relawan($posko))
+            ->delete(route('kontak-darurat.destroy', $kontak))
+            ->assertRedirect(route('kontak-darurat.index', $pengungsi))
+            ->assertSessionHas('success', 'Kontak darurat berhasil dihapus.');
+
+        $this->assertDatabaseMissing('kontak_darurat', ['id' => $kontak->id]);
+    }
+
+    public function test_relawan_posko_lain_tidak_bisa_menambah_mengubah_atau_menghapus_kontak(): void
+    {
+        $poskoA = $this->posko('Posko Alpha');
+        $poskoB = $this->posko('Posko Beta');
+        $pengungsiB = Pengungsi::create($this->dataPengungsi(['posko_id' => $poskoB->id]));
+        $kontakB = KontakDarurat::create($this->dataKontak([
+            'pengungsi_id' => $pengungsiB->id,
+            'nama_kontak' => 'Maya Gunawan',
+        ]));
+        $relawanA = $this->relawan($poskoA);
+
+        $this->actingAs($relawanA)
+            ->post(route('kontak-darurat.store', $pengungsiB), $this->dataKontak())
+            ->assertNotFound();
+
+        $this->actingAs($relawanA)
+            ->put(route('kontak-darurat.update', $kontakB), $this->dataKontak(['nama_kontak' => 'Nama Diubah']))
+            ->assertNotFound();
+
+        $this->actingAs($relawanA)
+            ->delete(route('kontak-darurat.destroy', $kontakB))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('kontak_darurat', [
+            'id' => $kontakB->id,
+            'pengungsi_id' => $pengungsiB->id,
+            'nama_kontak' => 'Maya Gunawan',
+        ]);
+        $this->assertDatabaseCount('kontak_darurat', 1);
+    }
+
+    public function test_admin_tidak_boleh_menambah_mengubah_atau_menghapus_kontak(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+        $kontak = KontakDarurat::create($this->dataKontak([
+            'pengungsi_id' => $pengungsi->id,
+            'nama_kontak' => 'Maya Gunawan',
+        ]));
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post(route('kontak-darurat.store', $pengungsi), $this->dataKontak(['nama_kontak' => 'Nama Baru']))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->put(route('kontak-darurat.update', $kontak), $this->dataKontak(['nama_kontak' => 'Nama Diubah']))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->delete(route('kontak-darurat.destroy', $kontak))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('kontak_darurat', [
+            'id' => $kontak->id,
+            'nama_kontak' => 'Maya Gunawan',
+        ]);
+        $this->assertDatabaseCount('kontak_darurat', 1);
+    }
+
     private function posko(string $nama): Posko
     {
         return Posko::create([
