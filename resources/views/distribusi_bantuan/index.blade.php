@@ -108,6 +108,44 @@
     <section class="card border-0 shadow-sm" aria-labelledby="riwayat-distribusi-title">
         <div class="card-body">
             <h2 class="h5 mb-3" id="riwayat-distribusi-title">Riwayat Distribusi Posko</h2>
+
+            <form method="GET" action="{{ route('distribusi-bantuan.index') }}" class="row g-2 align-items-end mb-3">
+                <div class="col-lg-4">
+                    <label class="form-label" for="cari">Cari penerima, nama, atau kode barang</label>
+                    <input class="form-control" type="search" id="cari" name="cari" maxlength="255"
+                           value="{{ $filter['cari'] ?? '' }}" placeholder="Contoh: Beras atau Posko Sehat">
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label" for="filter_stok_posko_id">Barang</label>
+                    <select class="form-select" id="filter_stok_posko_id" name="stok_posko_id">
+                        <option value="">Semua barang</option>
+                        @foreach ($pilihanStok as $stok)
+                            <option value="{{ $stok->id }}" @selected((string) ($filter['stok_posko_id'] ?? '') === (string) $stok->id)>
+                                {{ $stok->nama_barang }} ({{ $stok->kode_barang }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label" for="filter_tanggal_mulai">Dari tanggal</label>
+                    <input class="form-control" type="date" id="filter_tanggal_mulai" name="tanggal_mulai"
+                           value="{{ $filter['tanggal_mulai'] ?? '' }}">
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label" for="filter_tanggal_selesai">Sampai tanggal</label>
+                    <input class="form-control" type="date" id="filter_tanggal_selesai" name="tanggal_selesai"
+                           value="{{ $filter['tanggal_selesai'] ?? '' }}">
+                </div>
+                <div class="col-lg-1 d-grid">
+                    <button type="submit" class="btn btn-sg">Cari</button>
+                </div>
+                <div class="col-12">
+                    <a href="{{ route('distribusi-bantuan.index') }}" class="btn btn-sm btn-outline-secondary">
+                        Hapus filter
+                    </a>
+                </div>
+            </form>
+
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead>
@@ -155,7 +193,7 @@
                         @empty
                             <tr>
                                 <td colspan="{{ $permintaanTersedia ? 6 : 5 }}" class="text-center text-muted py-4">
-                                    Belum ada distribusi bantuan.
+                                    {{ $filter ? 'Tidak ada distribusi yang cocok dengan filter.' : 'Belum ada distribusi bantuan.' }}
                                 </td>
                             </tr>
                         @endforelse

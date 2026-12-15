@@ -26,6 +26,26 @@ class DistribusiBantuanController extends Controller
         $poskoId = $request->user()->posko_id;
         abort_if($poskoId === null, 403);
 
+        $rules = [
+            'cari' => ['nullable', 'string', 'max:255'],
+            'stok_posko_id' => ['nullable', 'integer', 'min:1'],
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        if ($request->query('tanggal_mulai')) {
+            $rules['tanggal_selesai'][] = 'after_or_equal:tanggal_mulai';
+        }
+
+        $filter = $request->validate($rules, [
+            'cari.string' => 'Pencarian harus berupa teks.',
+            'cari.max' => 'Pencarian maksimal 255 karakter.',
+            'stok_posko_id.integer' => 'Barang yang dipilih tidak valid.',
+            'tanggal_mulai.date_format' => 'Tanggal awal harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.date_format' => 'Tanggal akhir harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal awal.',
+        ]);
+
         $permintaanTersedia = Schema::hasTable('permintaan_mendesak');
         $permintaanMendesaks = $permintaanTersedia
             ? PermintaanMendesak::query()
@@ -39,12 +59,39 @@ class DistribusiBantuanController extends Controller
             ->orderByDesc('tanggal_distribusi')
             ->orderByDesc('id');
 
+        if (! empty($filter['cari']) && trim($filter['cari']) !== '') {
+            $kataKunci = trim($filter['cari']);
+            $distribusiQuery->where(function ($query) use ($kataKunci): void {
+                $query->where('penerima', 'like', '%'.$kataKunci.'%')
+                    ->orWhereHas('stokPosko', function ($stokQuery) use ($kataKunci): void {
+                        $stokQuery->where('nama_barang', 'like', '%'.$kataKunci.'%')
+                            ->orWhere('kode_barang', 'like', '%'.$kataKunci.'%');
+                    });
+            });
+        }
+
+        if (! empty($filter['stok_posko_id'])) {
+            $distribusiQuery->where('stok_posko_id', (int) $filter['stok_posko_id']);
+        }
+
+        if (! empty($filter['tanggal_mulai'])) {
+            $distribusiQuery->whereDate('tanggal_distribusi', '>=', $filter['tanggal_mulai']);
+        }
+
+        if (! empty($filter['tanggal_selesai'])) {
+            $distribusiQuery->whereDate('tanggal_distribusi', '<=', $filter['tanggal_selesai']);
+        }
+
         if ($permintaanTersedia) {
             $distribusiQuery->with('permintaanMendesak');
         }
 
         return view('distribusi_bantuan.index', [
-            'distribusis' => $distribusiQuery->paginate(15),
+            'distribusis' => $distribusiQuery->paginate(15)->withQueryString(),
+            'pilihanStok' => StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->orderBy('nama_barang')
+                ->get(['id', 'nama_barang', 'kode_barang']),
             'stokPoskos' => StokPosko::query()
                 ->where('posko_id', $poskoId)
                 ->where('jumlah_stok', '>', 0)
@@ -52,6 +99,7 @@ class DistribusiBantuanController extends Controller
                 ->get(),
             'permintaanMendesaks' => $permintaanMendesaks,
             'permintaanTersedia' => $permintaanTersedia,
+            'filter' => $filter,
         ]);
     }
 
