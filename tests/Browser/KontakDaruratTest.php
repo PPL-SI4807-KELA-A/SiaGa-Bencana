@@ -77,6 +77,16 @@ class KontakDaruratTest extends DuskTestCase
         });
     }
 
+    public function test_admin_hanya_dapat_melihat_kontak_darurat(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->masukSebagai($browser, 'admin@siagabencana.test')
+                ->visit('/relawan/pengungsi/'.$this->pengungsi->id.'/kontak-darurat')
+                ->assertSee('Sari Gunawan')
+                ->assertMissing('#btnTambahKontak');
+        });
+    }
+
     private function buatPosko(int $id, string $nama, string $kecamatan): void
     {
         DB::table('posko')->insert([
