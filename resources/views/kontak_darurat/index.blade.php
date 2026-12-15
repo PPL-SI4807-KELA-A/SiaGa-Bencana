@@ -18,6 +18,7 @@
     .kontak-page .table thead th { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--sg-muted); font-weight: 600; background: #FAF6EE; }
     .kontak-page .btn-icon { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--sg-card-border); background: #fff; color: var(--sg-accent); border-radius: 8px; }
     .kontak-page .btn-icon:hover { background: #F5EBDD; }
+    .kontak-page .btn-icon.danger { color: #B3412F; }
     .kontak-page .nav-tabs { border-bottom: 1px solid var(--sg-card-border); }
     .kontak-page .nav-tabs .nav-link { color: var(--sg-muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .7rem 1rem; }
     .kontak-page .nav-tabs .nav-link.active { color: var(--sg-accent); border-bottom-color: var(--sg-accent); background: transparent; font-weight: 600; }
@@ -90,6 +91,10 @@
                                                 data-hubungan="{{ $item->hubungan }}"
                                                 data-telepon="{{ $item->no_telepon }}"
                                                 aria-label="Ubah kontak {{ $item->nama_kontak }}"><i class="bi bi-pencil"></i></button>
+                                        <button type="button" class="btn-icon danger" data-bs-toggle="modal" data-bs-target="#modalHapusKontak"
+                                                data-delete-url="{{ route('kontak-darurat.destroy', $item) }}"
+                                                data-nama="{{ $item->nama_kontak }}"
+                                                aria-label="Hapus kontak {{ $item->nama_kontak }}"><i class="bi bi-trash"></i></button>
                                     </td>
                                 @endif
                             </tr>
@@ -153,6 +158,28 @@
         </form>
     </div>
 </div>
+
+<div class="modal fade" id="modalHapusKontak" tabindex="-1" aria-labelledby="judulModalHapusKontak" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="judulModalHapusKontak">Hapus Kontak Darurat</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                Hapus kontak <strong id="namaHapusKontak"></strong>? Tindakan ini tidak dapat dibatalkan.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="formHapusKontak" action="#">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 @endif
 @endsection
 
@@ -188,6 +215,11 @@
                 hubungan: tombol.dataset.hubungan,
                 telepon: tombol.dataset.telepon,
             } : {});
+        });
+
+        document.getElementById('modalHapusKontak').addEventListener('show.bs.modal', function (event) {
+            document.getElementById('formHapusKontak').action = event.relatedTarget.dataset.deleteUrl;
+            document.getElementById('namaHapusKontak').textContent = event.relatedTarget.dataset.nama;
         });
 
         if (bukaKarenaError) {

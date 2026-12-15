@@ -56,6 +56,18 @@ class KontakDaruratController extends Controller
             ->with('success', 'Kontak darurat berhasil diperbarui.');
     }
 
+    public function destroy(KontakDarurat $kontakDarurat): RedirectResponse
+    {
+        $pengungsi = Pengungsi::query()->findOrFail($kontakDarurat->pengungsi_id);
+        $this->pastikanBolehMengelola($pengungsi);
+
+        $kontakDarurat->delete();
+
+        return redirect()
+            ->route('kontak-darurat.index', $pengungsi)
+            ->with('success', 'Kontak darurat berhasil dihapus.');
+    }
+
     /** Admin boleh melihat semua; relawan hanya pengungsi di poskonya. */
     private function pastikanBolehMelihat(Pengungsi $pengungsi): void
     {
