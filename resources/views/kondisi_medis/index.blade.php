@@ -33,6 +33,9 @@
     .modal .btn-tingkat { border: 1px solid #E6D8C3; color: var(--sg-text); font-weight: 600; font-size: .8125rem; border-radius: 8px; }
     .modal .btn-check:checked + .btn-tingkat { background: var(--sg-accent); border-color: var(--sg-accent); color: #fff; }
     .modal-footer-soft { background: #FAF6EE; border-top: 1px solid var(--sg-card-border); }
+    .kondisi-page .nav-tabs { border-bottom: 1px solid var(--sg-card-border); }
+    .kondisi-page .nav-tabs .nav-link { color: var(--sg-muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .7rem 1rem; }
+    .kondisi-page .nav-tabs .nav-link.active { color: var(--sg-accent); border-bottom-color: var(--sg-accent); background: transparent; font-weight: 600; }
 </style>
 @endpush
 
@@ -65,6 +68,15 @@
             </div>
         </div>
     </div>
+
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link active" aria-current="page" href="{{ route('kondisi-medis.index', $pengungsi) }}">Kondisi Medis</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ route('kontak-darurat.index', $pengungsi) }}">Kontak Darurat</a>
+        </li>
+    </ul>
 
     {{-- RIWAYAT PEMERIKSAAN --}}
     <div class="sg-card overflow-hidden">
