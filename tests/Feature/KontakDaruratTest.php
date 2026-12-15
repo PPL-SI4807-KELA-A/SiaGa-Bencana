@@ -78,6 +78,59 @@ class KontakDaruratTest extends TestCase
             ->assertDontSee('Tambah Kontak');
     }
 
+    public function test_kontak_valid_disimpan_dengan_nama_di_trim(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+
+        $this->actingAs($this->relawan($posko))
+            ->post(route('kontak-darurat.store', $pengungsi), $this->dataKontak([
+                'nama_kontak' => '  Maya Gunawan  ',
+            ]))
+            ->assertRedirect(route('kontak-darurat.index', $pengungsi))
+            ->assertSessionHas('success', 'Kontak darurat berhasil ditambahkan.');
+
+        $this->assertDatabaseHas('kontak_darurat', [
+            'pengungsi_id' => $pengungsi->id,
+            'nama_kontak' => 'Maya Gunawan',
+        ]);
+    }
+
+    public function test_nama_hubungan_dan_nomor_telepon_wajib_diisi(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+
+        $this->actingAs($this->relawan($posko))
+            ->from(route('kontak-darurat.index', $pengungsi))
+            ->post(route('kontak-darurat.store', $pengungsi), [])
+            ->assertRedirect(route('kontak-darurat.index', $pengungsi))
+            ->assertSessionHasErrors(['nama_kontak', 'hubungan', 'no_telepon']);
+
+        $this->assertDatabaseCount('kontak_darurat', 0);
+    }
+
+    public function test_nomor_telepon_harus_berisi_10_sampai_13_digit_angka(): void
+    {
+        $posko = $this->posko('Posko Alpha');
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
+        $relawan = $this->relawan($posko);
+
+        foreach (['123456789', '12345678901234', '0812-3456-789', '+6281234567890'] as $noTelepon) {
+            $this->actingAs($relawan)
+                ->post(route('kontak-darurat.store', $pengungsi), $this->dataKontak(['no_telepon' => $noTelepon]))
+                ->assertSessionHasErrors('no_telepon');
+        }
+
+        $this->actingAs($relawan)
+            ->post(route('kontak-darurat.store', $pengungsi), $this->dataKontak(['no_telepon' => '0812345678']))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($relawan)
+            ->post(route('kontak-darurat.store', $pengungsi), $this->dataKontak(['no_telepon' => '0812345678901']))
+            ->assertSessionHasNoErrors();
+    }
+
     private function posko(string $nama): Posko
     {
         return Posko::create([
