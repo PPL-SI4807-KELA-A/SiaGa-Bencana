@@ -31,6 +31,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1')
         ->name('login.proses');
 });
+
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
@@ -214,4 +215,20 @@ Route::middleware('auth')->group(function () {
         Route::get('/{laporan}', [VerifikasiLaporanController::class, 'show'])->name('show');
     });
 });
+});
+
+// DAHIF-12
+Route::middleware('auth')->group(function () {
+    Route::get('relawan/pengungsi/{pengungsi}/kontak-darurat', [\App\Http\Controllers\KontakDaruratController::class, 'index'])
+        ->middleware('peran:Admin BPBD,Relawan Posko')
+        ->name('kontak-darurat.index');
+
+    Route::middleware('peran:Relawan Posko')->group(function () {
+        Route::post('relawan/pengungsi/{pengungsi}/kontak-darurat', [\App\Http\Controllers\KontakDaruratController::class, 'store'])
+            ->name('kontak-darurat.store');
+        Route::put('relawan/kontak-darurat/{kontakDarurat}', [\App\Http\Controllers\KontakDaruratController::class, 'update'])
+            ->name('kontak-darurat.update');
+        Route::delete('relawan/kontak-darurat/{kontakDarurat}', [\App\Http\Controllers\KontakDaruratController::class, 'destroy'])
+            ->name('kontak-darurat.destroy');
+    });
 });
