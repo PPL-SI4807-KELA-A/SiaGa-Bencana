@@ -33,7 +33,10 @@ class WilayahTerdampakTest extends DuskTestCase
                 ->waitForLocation('/dasbor')
                 ->visitRoute('wilayah-terdampak.create')
                 ->select('kecamatan', 'Dayeuhkolot')
-                ->assertScript('return document.querySelector("#desa_kelurahan optgroup[data-kecamatan=\\"Bojongsoang\\"]").hidden === true;');
+                ->assertScript('return document.querySelector("#desa_kelurahan optgroup[data-kecamatan=\\"Bojongsoang\\"]").hidden && document.querySelector("#desa_kelurahan optgroup[data-kecamatan=\\"Bojongsoang\\"]").disabled && !document.querySelector("#desa_kelurahan optgroup[data-kecamatan=\\"Dayeuhkolot\\"]").hidden && !document.querySelector("#desa_kelurahan optgroup[data-kecamatan=\\"Dayeuhkolot\\"]").disabled;')
+                ->select('desa_kelurahan', 'Citeureup')
+                ->select('kecamatan', 'Bojongsoang')
+                ->assertScript('return document.querySelector("#desa_kelurahan").value === "";');
         });
     }
 

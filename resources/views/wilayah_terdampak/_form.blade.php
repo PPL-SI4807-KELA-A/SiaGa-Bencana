@@ -77,7 +77,9 @@
 
     const saringDesa = () => {
         kelompokDesa.forEach((kelompok) => {
-            kelompok.hidden = kelompok.label.replace('Kecamatan ', '') !== kecamatan.value;
+            const tidakSesuai = kelompok.dataset.kecamatan !== kecamatan.value;
+            kelompok.hidden = tidakSesuai;
+            kelompok.disabled = tidakSesuai;
         });
 
         const pilihan = desa.selectedOptions[0];

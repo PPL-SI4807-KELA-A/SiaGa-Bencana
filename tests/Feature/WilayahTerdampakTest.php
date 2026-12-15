@@ -15,7 +15,7 @@ class WilayahTerdampakTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'Admin BPBD']));
     }
 
     public function test_index_page_is_available(): void
@@ -26,6 +26,19 @@ class WilayahTerdampakTest extends TestCase
     public function test_create_page_is_available(): void
     {
         $this->get(route('wilayah-terdampak.create'))->assertOk();
+    }
+
+    public function test_relawan_cannot_open_create_or_store_wilayah_terdampak(): void
+    {
+        $relawan = User::factory()->relawanPosko(1)->create();
+
+        $this->actingAs($relawan)
+            ->get(route('wilayah-terdampak.create'))
+            ->assertForbidden();
+
+        $this->actingAs($relawan)
+            ->post(route('wilayah-terdampak.store'), $this->validData())
+            ->assertForbidden();
     }
 
     public function test_valid_data_is_saved_and_redirected_to_index(): void
