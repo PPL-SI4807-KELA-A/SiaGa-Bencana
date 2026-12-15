@@ -20,9 +20,9 @@
             <select id="desa_kelurahan" name="desa_kelurahan" class="form-select @error('desa_kelurahan') is-invalid @enderror" required>
                 <option value="">Pilih desa/kelurahan</option>
                 @foreach ($desaPerKecamatan as $namaKecamatan => $daftarDesa)
-                    <optgroup label="Kecamatan {{ $namaKecamatan }}">
+                    <optgroup label="Kecamatan {{ $namaKecamatan }}" data-kecamatan="{{ $namaKecamatan }}">
                         @foreach ($daftarDesa as $desa)
-                            <option value="{{ $desa }}" @selected(old('desa_kelurahan', $wilayahTerdampak->desa_kelurahan ?? null) === $desa)>{{ $desa }}</option>
+                            <option value="{{ $desa }}" data-kecamatan="{{ $namaKecamatan }}" @selected(old('desa_kelurahan', $wilayahTerdampak->desa_kelurahan ?? null) === $desa)>{{ $desa }}</option>
                         @endforeach
                     </optgroup>
                 @endforeach
@@ -67,3 +67,29 @@
         <a href="{{ route('wilayah-terdampak.index') }}" class="btn btn-outline-secondary">Batal</a>
     </div>
 </form>
+
+@push('scripts')
+<script>
+(() => {
+    const kecamatan = document.getElementById('kecamatan');
+    const desa = document.getElementById('desa_kelurahan');
+    const kelompokDesa = [...desa.querySelectorAll('optgroup')];
+
+    const saringDesa = () => {
+        kelompokDesa.forEach((kelompok) => {
+            const tidakSesuai = kelompok.dataset.kecamatan !== kecamatan.value;
+            kelompok.hidden = tidakSesuai;
+            kelompok.disabled = tidakSesuai;
+        });
+
+        const pilihan = desa.selectedOptions[0];
+        if (pilihan?.dataset.kecamatan && pilihan.dataset.kecamatan !== kecamatan.value) {
+            desa.value = '';
+        }
+    };
+
+    kecamatan.addEventListener('change', saringDesa);
+    saringDesa();
+})();
+</script>
+@endpush

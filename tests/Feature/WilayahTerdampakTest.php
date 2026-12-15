@@ -15,7 +15,7 @@ class WilayahTerdampakTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'Admin BPBD']));
     }
 
     public function test_index_page_is_available(): void
@@ -28,6 +28,19 @@ class WilayahTerdampakTest extends TestCase
         $this->get(route('wilayah-terdampak.create'))->assertOk();
     }
 
+    public function test_relawan_cannot_open_create_or_store_wilayah_terdampak(): void
+    {
+        $relawan = User::factory()->relawanPosko(1)->create();
+
+        $this->actingAs($relawan)
+            ->get(route('wilayah-terdampak.create'))
+            ->assertForbidden();
+
+        $this->actingAs($relawan)
+            ->post(route('wilayah-terdampak.store'), $this->validData())
+            ->assertForbidden();
+    }
+
     public function test_valid_data_is_saved_and_redirected_to_index(): void
     {
         $response = $this->post(route('wilayah-terdampak.store'), $this->validData());
@@ -38,6 +51,35 @@ class WilayahTerdampakTest extends TestCase
             'desa_kelurahan' => 'Bojongsoang',
             'tanggal_kejadian' => '2026-11-03',
         ]);
+    }
+
+    public function test_matching_district_and_village_pair_is_accepted(): void
+    {
+        $data = $this->validData();
+
+        $this->post(route('wilayah-terdampak.store'), $data)
+            ->assertRedirect(route('wilayah-terdampak.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('wilayah_terdampak', [
+            'kecamatan' => 'Bojongsoang',
+            'desa_kelurahan' => 'Bojongsoang',
+        ]);
+    }
+
+    public function test_village_that_does_not_belong_to_selected_district_is_rejected(): void
+    {
+        $data = $this->validData();
+        $data['kecamatan'] = 'Dayeuhkolot';
+
+        $this->from(route('wilayah-terdampak.create'))
+            ->post(route('wilayah-terdampak.store'), $data)
+            ->assertRedirect(route('wilayah-terdampak.create'))
+            ->assertSessionHasErrors([
+                'desa_kelurahan' => 'Desa/kelurahan tidak sesuai dengan kecamatan.',
+            ]);
+
+        $this->assertDatabaseCount('wilayah_terdampak', 0);
     }
 
     public function test_required_fields_are_validated(): void
