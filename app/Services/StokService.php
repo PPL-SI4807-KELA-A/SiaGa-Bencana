@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\StokPosko;
 use App\Models\PenerimaanLogistik;
+use App\Models\DistribusiBantuan;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,44 @@ class StokService
                 'posko_id' => $poskoId,
                 'stok_posko_id' => $stokTerkini->getKey(),
                 'sumber_bantuan_id' => (int) $data['sumber_bantuan_id'],
+                'jumlah' => $jumlah,
+            ]);
+        });
+    }
+
+    public function distribusikan(StokPosko $stok, array $data): DistribusiBantuan
+    {
+        $jumlah = (int) ($data['jumlah'] ?? 0);
+        $poskoId = (int) ($data['posko_id'] ?? 0);
+
+        if ($jumlah < 1 || $jumlah > self::MAKSIMUM_STOK) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Jumlah distribusi harus di antara 1 dan batas maksimum stok.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($stok, $data, $jumlah, $poskoId): DistribusiBantuan {
+            $stokTerkini = StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->lockForUpdate()
+                ->findOrFail($stok->getKey());
+
+            if ($stokTerkini->jumlah_stok < $jumlah) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Jumlah distribusi melebihi stok yang tersedia.',
+                ]);
+            }
+
+            $stokTerkini->jumlah_stok -= $jumlah;
+            $stokTerkini->memiliki_transaksi = true;
+            $stokTerkini->save();
+
+            return DistribusiBantuan::create([
+                'posko_id' => $poskoId,
+                'tanggal_distribusi' => $data['tanggal_distribusi'],
+                'penerima' => $data['penerima'],
+                'stok_posko_id' => $stokTerkini->getKey(),
+                'permintaan_mendesak_id' => $data['permintaan_mendesak_id'] ?? null,
                 'jumlah' => $jumlah,
             ]);
         });

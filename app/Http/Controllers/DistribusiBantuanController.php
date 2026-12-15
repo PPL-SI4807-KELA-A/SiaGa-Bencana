@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\DistribusiBantuanRequest;
+use App\Models\DistribusiBantuan;
+use App\Models\PermintaanMendesak;
+use App\Models\StokPosko;
+use App\Services\StokService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
+
+class DistribusiBantuanController extends Controller
+{
+    public function __construct(private StokService $stokService)
+    {
+    }
+
+    public function index(Request $request): View
+    {
+        $poskoId = $request->user()->posko_id;
+        abort_if($poskoId === null, 403);
+
+        $permintaanTersedia = Schema::hasTable('permintaan_mendesak');
+        $permintaanMendesaks = $permintaanTersedia
+            ? PermintaanMendesak::query()
+                ->orderByDesc('created_at')
+                ->get(['id', 'kode_pelacakan', 'jenis_kebutuhan', 'posko'])
+            : collect();
+
+        $distribusiQuery = DistribusiBantuan::query()
+            ->with('stokPosko')
+            ->where('posko_id', $poskoId)
+            ->orderByDesc('tanggal_distribusi')
+            ->orderByDesc('id');
+
+        if ($permintaanTersedia) {
+            $distribusiQuery->with('permintaanMendesak');
+        }
+
+        return view('distribusi_bantuan.index', [
+            'distribusis' => $distribusiQuery->paginate(15),
+            'stokPoskos' => StokPosko::query()
+                ->where('posko_id', $poskoId)
+                ->where('jumlah_stok', '>', 0)
+                ->orderBy('nama_barang')
+                ->get(),
+            'permintaanMendesaks' => $permintaanMendesaks,
+            'permintaanTersedia' => $permintaanTersedia,
+        ]);
+    }
+
+    public function store(DistribusiBantuanRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $poskoId = (int) $request->user()->posko_id;
+        $stok = StokPosko::query()
+            ->where('posko_id', $poskoId)
+            ->findOrFail((int) $data['stok_posko_id']);
+
+        $this->stokService->distribusikan($stok, [
+            'posko_id' => $poskoId,
+            'tanggal_distribusi' => $data['tanggal_distribusi'],
+            'penerima' => $data['penerima'],
+            'permintaan_mendesak_id' => $data['permintaan_mendesak_id'] ?? null,
+            'jumlah' => (int) $data['jumlah'],
+        ]);
+
+        return redirect()
+            ->route('distribusi-bantuan.index')
+            ->with('success', 'Distribusi bantuan berhasil dicatat dan stok diperbarui.');
+    }
+}

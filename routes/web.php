@@ -14,6 +14,7 @@ use App\Http\Controllers\PengungsiController;
 use App\Http\Controllers\StokPoskoController;
 use App\Http\Controllers\FasilitasPoskoController;
 use App\Http\Controllers\PenerimaanLogistikController;
+use App\Http\Controllers\DistribusiBantuanController;
 use App\Http\Controllers\DashboardController;
 use App\Models\PermintaanMendesak;
 use App\Http\Controllers\PengumumanController;
@@ -187,6 +188,14 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
         ->name('penerimaan-logistik.edit');
     Route::put('relawan/penerimaan-logistik/{penerimaanLogistik}', [PenerimaanLogistikController::class, 'update'])
         ->name('penerimaan-logistik.update');
+});
+
+// DAHIF-16
+Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
+    Route::get('relawan/distribusi-bantuan', [DistribusiBantuanController::class, 'index'])
+        ->name('distribusi-bantuan.index');
+    Route::post('relawan/distribusi-bantuan', [DistribusiBantuanController::class, 'store'])
+        ->name('distribusi-bantuan.store');
 });
 
 // DAHIF-13
