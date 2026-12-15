@@ -194,6 +194,8 @@ Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {
 Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
     Route::get('admin/distribusi-bantuan', [DistribusiBantuanController::class, 'rekapAdmin'])
         ->name('admin.distribusi-bantuan.index');
+    Route::get('admin/distribusi-bantuan/export', [DistribusiBantuanController::class, 'exportAdmin'])
+        ->name('admin.distribusi-bantuan.export');
 });
 
 Route::middleware(['auth', 'peran:Relawan Posko'])->group(function () {

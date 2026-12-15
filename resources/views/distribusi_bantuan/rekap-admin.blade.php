@@ -43,6 +43,12 @@
                 <button type="submit" class="btn btn-sg">Terapkan</button>
                 <a href="{{ route('admin.distribusi-bantuan.index') }}" class="btn btn-outline-secondary">Reset</a>
             </div>
+            <div class="col-12">
+                <a class="btn btn-outline-success"
+                   href="{{ route('admin.distribusi-bantuan.export', array_filter($filter, fn ($nilai) => $nilai !== null && $nilai !== '')) }}">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>Unduh CSV sesuai filter
+                </a>
+            </div>
         </div>
     </form>
 

@@ -9,9 +9,11 @@ use App\Models\StokPosko;
 use App\Services\StokService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DistribusiBantuanController extends Controller
 {
@@ -55,51 +57,10 @@ class DistribusiBantuanController extends Controller
 
     public function rekapAdmin(Request $request): View
     {
-        $rules = [
-            'posko_id' => ['nullable', 'integer', 'min:1'],
-            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
-            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d'],
-        ];
+        $filter = $this->validasiFilterAdmin($request);
+        $queryDasar = $this->queryDasarRekap($filter);
 
-        if ($request->query('tanggal_mulai')) {
-            $rules['tanggal_selesai'][] = 'after_or_equal:tanggal_mulai';
-        }
-
-        $filter = $request->validate($rules, [
-            'posko_id.integer' => 'Posko yang dipilih tidak valid.',
-            'tanggal_mulai.date_format' => 'Tanggal awal harus berformat tahun-bulan-tanggal.',
-            'tanggal_selesai.date_format' => 'Tanggal akhir harus berformat tahun-bulan-tanggal.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal awal.',
-        ]);
-
-        $queryDasar = DB::table('distribusi_bantuan as distribusi')
-            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id');
-
-        if (! empty($filter['posko_id'])) {
-            $queryDasar->where('distribusi.posko_id', (int) $filter['posko_id']);
-        }
-
-        if (! empty($filter['tanggal_mulai'])) {
-            $queryDasar->whereDate('distribusi.tanggal_distribusi', '>=', $filter['tanggal_mulai']);
-        }
-
-        if (! empty($filter['tanggal_selesai'])) {
-            $queryDasar->whereDate('distribusi.tanggal_distribusi', '<=', $filter['tanggal_selesai']);
-        }
-
-        $rekap = (clone $queryDasar)
-            ->select(
-                'distribusi.posko_id',
-                'stok.nama_posko',
-                'stok.nama_barang',
-                'stok.satuan',
-            )
-            ->selectRaw('SUM(distribusi.jumlah) AS total_disalurkan')
-            ->selectRaw('COUNT(distribusi.id) AS jumlah_catatan')
-            ->selectRaw('MAX(distribusi.tanggal_distribusi) AS tanggal_terakhir')
-            ->groupBy('distribusi.posko_id', 'stok.nama_posko', 'stok.nama_barang', 'stok.satuan')
-            ->orderBy('stok.nama_posko')
-            ->orderBy('stok.nama_barang')
+        $rekap = $this->queryRekapAdmin($filter)
             ->paginate(20)
             ->withQueryString();
 
@@ -118,6 +79,104 @@ class DistribusiBantuanController extends Controller
             'pilihanPosko' => $pilihanPosko,
             'filter' => $filter,
         ]);
+    }
+
+    public function exportAdmin(Request $request): StreamedResponse
+    {
+        $filter = $this->validasiFilterAdmin($request);
+        $barisRekap = $this->queryRekapAdmin($filter);
+
+        return response()->streamDownload(function () use ($barisRekap): void {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, [
+                'Posko',
+                'Barang',
+                'Total disalurkan',
+                'Satuan',
+                'Jumlah catatan',
+                'Distribusi terakhir',
+            ], ',', '"', '\\');
+
+            foreach ($barisRekap->cursor() as $baris) {
+                fputcsv($output, [
+                    $this->amankanNilaiCsv($baris->nama_posko),
+                    $this->amankanNilaiCsv($baris->nama_barang),
+                    (int) $baris->total_disalurkan,
+                    $this->amankanNilaiCsv($baris->satuan),
+                    (int) $baris->jumlah_catatan,
+                    $baris->tanggal_terakhir,
+                ], ',', '"', '\\');
+            }
+
+            fclose($output);
+        }, 'rekap-distribusi-bantuan.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function validasiFilterAdmin(Request $request): array
+    {
+        $rules = [
+            'posko_id' => ['nullable', 'integer', 'min:1'],
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        if ($request->query('tanggal_mulai')) {
+            $rules['tanggal_selesai'][] = 'after_or_equal:tanggal_mulai';
+        }
+
+        return $request->validate($rules, [
+            'posko_id.integer' => 'Posko yang dipilih tidak valid.',
+            'tanggal_mulai.date_format' => 'Tanggal awal harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.date_format' => 'Tanggal akhir harus berformat tahun-bulan-tanggal.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal awal.',
+        ]);
+    }
+
+    private function queryDasarRekap(array $filter): Builder
+    {
+        $query = DB::table('distribusi_bantuan as distribusi')
+            ->join('stok_poskos as stok', 'stok.id', '=', 'distribusi.stok_posko_id');
+
+        if (! empty($filter['posko_id'])) {
+            $query->where('distribusi.posko_id', (int) $filter['posko_id']);
+        }
+
+        if (! empty($filter['tanggal_mulai'])) {
+            $query->whereDate('distribusi.tanggal_distribusi', '>=', $filter['tanggal_mulai']);
+        }
+
+        if (! empty($filter['tanggal_selesai'])) {
+            $query->whereDate('distribusi.tanggal_distribusi', '<=', $filter['tanggal_selesai']);
+        }
+
+        return $query;
+    }
+
+    private function queryRekapAdmin(array $filter): Builder
+    {
+        return $this->queryDasarRekap($filter)
+            ->select(
+                'distribusi.posko_id',
+                'stok.nama_posko',
+                'stok.nama_barang',
+                'stok.satuan',
+            )
+            ->selectRaw('SUM(distribusi.jumlah) AS total_disalurkan')
+            ->selectRaw('COUNT(distribusi.id) AS jumlah_catatan')
+            ->selectRaw('MAX(distribusi.tanggal_distribusi) AS tanggal_terakhir')
+            ->groupBy('distribusi.posko_id', 'stok.nama_posko', 'stok.nama_barang', 'stok.satuan')
+            ->orderBy('stok.nama_posko')
+            ->orderBy('stok.nama_barang');
+    }
+
+    private function amankanNilaiCsv(string $nilai): string
+    {
+        return preg_match('/^[\s]*[=+\-@]/u', $nilai) === 1
+            ? "'{$nilai}"
+            : $nilai;
     }
 
     public function store(DistribusiBantuanRequest $request): RedirectResponse

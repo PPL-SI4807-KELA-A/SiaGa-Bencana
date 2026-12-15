@@ -54,6 +54,17 @@ class DistribusiBantuanRekapTest extends TestCase
             ->assertDontSee('<td>Posko Sektor Utara</td>', false);
     }
 
+    public function test_admin_dapat_mengunduh_rekap_csv(): void
+    {
+        $stok = $this->buatStok(1, 'Posko Utama');
+        $this->buatDistribusi($stok, 1, 5);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('admin.distribusi-bantuan.export', ['posko_id' => 1]))
+            ->assertDownload('rekap-distribusi-bantuan.csv')
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
     private function buatStok(int $poskoId, string $namaPosko): StokPosko
     {
         return StokPosko::create([
