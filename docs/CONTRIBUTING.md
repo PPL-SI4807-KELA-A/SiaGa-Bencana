@@ -96,6 +96,7 @@ Setiap PIC wajib menambahkan test Laravel Dusk di `tests/Browser` untuk PBI Spri
   | Judul PR | Branch | Boleh mengubah |
   | --- | --- | --- |
   | `CHORE: Aturan Kontribusi dan Validasi Repository` | `dhafa` | Hanya `docs/`, `.github/`, dan `README.md` |
+  | `CHORE: Pembaruan Dependency Keamanan` | `dhafa` | `composer.lock`, `.gitignore`, dan file cache bootstrap hasil generate untuk perbaikan kerentanan dependency (hasil Trivy/composer audit) |
   | `CHORE: Login dan Dashboard Monitoring` | `dhafa` | File aplikasi untuk login/logout dan Dashboard Monitoring |
   | `CHORE: Setup Laravel Dusk` | `dhafa` | Instalasi Laravel Dusk, panduan Dusk, dan test Dusk untuk login, logout, dan dasbor |
   | `CHORE: Layout Bersama` | `arkan` | File aplikasi untuk layout Blade dan Bootstrap bersama |
@@ -108,14 +109,14 @@ Setiap PIC wajib menambahkan test Laravel Dusk di `tests/Browser` untuk PBI Spri
 - Jangan menggunakan pesan commit umum seperti `Update`, `Fix`, atau `Perubahan` tanpa kode dan nama PBI.
 - Deskripsi PR mencantumkan apa yang dikerjakan dan cara mengujinya.
 - PR wajib lolos GitHub Action `Laravel tests`. Jika test gagal, perbaiki terlebih dahulu sebelum meminta merge.
-- **Tidak perlu approval.** Setiap anggota langsung merge PR miliknya sendiri.
+- PR ke `main` wajib mendapat minimal 1 approving review dari anggota dengan akses tulis sebelum di-merge (berlaku sejak 10 Desember 2026).
 - Merge PR **hanya dengan tombol "Create a merge commit"**. Jangan memakai "Squash and merge" atau "Rebase and merge", karena branch anggota dipakai terus dan commit lama akan muncul lagi di PR berikutnya sehingga PR ditolak.
 - Sebelum merge, pastikan branch sudah memuat `main` terbaru, tidak ada konflik, dan aplikasi masih bisa dijalankan (`php artisan serve`).
 - Setelah merge, **jangan hapus branch**. Lanjutkan PBI berikutnya di branch yang sama.
 
 ## Batas merge dan pembekuan main
 
-Semua PBI dalam satu Sprint wajib sudah di-merge ke `main` paling lambat **hari Jumat sebelum Sprint Review pukul 18.00 WIB** (Sprint 2: Jumat, 25 Desember 2026), karena hari Sabtu hanya dipakai untuk Sprint Review dan Retrospective. Setelah batas itu, `main` dibekukan untuk pengujian integrasi oleh Dhafa:
+Semua PBI Sprint 2 wajib sudah di-merge ke `main` paling lambat **Kamis, 17 Desember 2026 pukul 18.00 WIB**. Rilis `Release Sprint 2` dilakukan Jumat, 18 Desember 2026. GitHub dibekukan pada Minggu, 20 Desember 2026. Setelah batas merge, `main` dibekukan untuk pengujian integrasi oleh Dhafa:
 
 - Anggota tidak merge PR apa pun ke `main` sampai Dhafa mengumumkan bahwa `main` sudah dibuka lagi.
 - Bug yang ditemukan saat integrasi diperbaiki oleh PIC PBI tersebut. Jika PIC tidak bisa dihubungi sebelum rilis, Dhafa boleh memperbaikinya lewat PR `CHORE: Login dan Dashboard Monitoring` **setelah mendapat izin PIC**, dan perubahannya dicatat di deskripsi PR. Perbaikan dibatasi pada hal yang menghalangi demo; sisanya dicatat untuk Sprint berikutnya.
@@ -128,7 +129,7 @@ Di akhir setiap Sprint (setelah pekan pengujian dan integrasi), Dhafa membuat PR
 - Judul PR rilis wajib menggunakan format `Release Sprint <nomor>`, misalnya `Release Sprint 1`.
 
 - Sprint 1: 21 November 2026 (sudah dirilis lewat PR #27)
-- Sprint 2: 26 Desember 2026
+- Sprint 2: Jumat, 18 Desember 2026 (`Release Sprint 2`)
 
 Server hosting kemudian mengambil versi terbaru dari `production`:
 

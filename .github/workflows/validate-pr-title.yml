@@ -44,6 +44,7 @@ jobs:
             // Pekerjaan non-PBI. docsOnly = hanya boleh mengubah docs/, .github/, dan README.md.
             const choreTitles = {
               "CHORE: Aturan Kontribusi dan Validasi Repository": { branch: "dhafa", docsOnly: true },
+              "CHORE: Pembaruan Dependency Keamanan": { branch: "dhafa", docsOnly: false },
               "CHORE: Login dan Dashboard Monitoring": { branch: "dhafa", docsOnly: false },
               "CHORE: Setup Laravel Dusk": { branch: "dhafa", docsOnly: false },
               "CHORE: Layout Bersama": { branch: "arkan", docsOnly: false }
