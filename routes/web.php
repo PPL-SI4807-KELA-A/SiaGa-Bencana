@@ -249,6 +249,9 @@ Route::get('/kontak-layanan', [KontakLayananPublikController::class, 'index'])
         Route::prefix('verifikasi-laporan')->name('verifikasi-laporan.')->group(function () {
         Route::get('/', [VerifikasiLaporanController::class, 'index'])->name('index');
         Route::get('/{laporan}', [VerifikasiLaporanController::class, 'show'])->name('show');
+        Route::post('/{laporan}', [VerifikasiLaporanController::class, 'store'])->name('store');
+        Route::put('/{laporan}', [VerifikasiLaporanController::class, 'update'])->name('update');
+        Route::delete('/{laporan}', [VerifikasiLaporanController::class, 'destroy'])->name('destroy');
     });
 });
 
