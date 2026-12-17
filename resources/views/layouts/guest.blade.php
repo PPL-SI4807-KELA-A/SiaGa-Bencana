@@ -38,18 +38,7 @@
         .guest-navbar .brand-logo svg { display: block; height: 34px; width: auto; }
         .guest-nav-link { color: #F1E4D3; text-decoration: none; font-size: .8125rem; font-weight: 500; }
         .guest-nav-link:hover, .guest-nav-link.active { color: #fff; }
-
-        /* Tombol "Masuk" dibuat kontras dari background navbar (sama-sama coklat) */
-        .guest-navbar .btn-sg {
-            background: #F1E4D3;
-            border-color: #F1E4D3;
-            color: var(--sg-accent);
-        }
-        .guest-navbar .btn-sg:hover {
-            background: #fff;
-            border-color: #fff;
-            color: var(--sg-accent-hover);
-        }
+        .guest-nav-auth { font-size: .75rem; opacity: .75; }
 
         .guest-content { padding: 2rem; max-width: 1100px; margin: 0 auto; }
         .sg-card { background: #fff; border: 1px solid var(--sg-card-border); border-radius: 12px; }
@@ -69,6 +58,8 @@
         ['key' => 'posko-aktif', 'label' => 'Posko Aktif', 'route' => 'posko.publik'],
         ['key' => 'lapor-kejadian', 'label' => 'Lapor Kejadian', 'route' => 'laporan-kejadian.publik.create'],
         ['key' => 'ajukan-permintaan', 'label' => 'Ajukan Permintaan', 'route' => 'permintaan-mendesak.create'],
+        ['key' => 'cek-laporan', 'label' => 'Cek Laporan', 'route' => 'laporan-kejadian.publik.cek'],
+        ['key' => 'lacak-permintaan', 'label' => 'Lacak Permintaan', 'route' => 'permintaan-mendesak.lacak'],
         ['key' => 'pengumuman', 'label' => 'Pengumuman', 'route' => 'pengumuman-publik.index'],
         ['key' => 'kontak', 'label' => 'Kontak Layanan', 'route' => 'kontak-layanan-publik.index'],
     ];
@@ -99,10 +90,10 @@
             </a>
         @endforeach
         @auth
-            <a href="{{ route('dasbor') }}" class="btn btn-sg btn-sm">Dasbor</a>
+            <a href="{{ route('dasbor') }}" class="guest-nav-link guest-nav-auth">Dasbor Petugas</a>
         @endauth
         @guest
-            <a href="{{ route('login') }}" class="btn btn-sg btn-sm">Masuk</a>
+            <a href="{{ route('login') }}" class="guest-nav-link guest-nav-auth" aria-label="Masuk untuk petugas">Masuk Petugas</a>
         @endguest
     </div>
 </nav>

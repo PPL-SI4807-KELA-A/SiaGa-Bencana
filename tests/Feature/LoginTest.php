@@ -57,16 +57,26 @@ class LoginTest extends TestCase
     {
         $this->get(route('posko.publik'))
             ->assertOk()
-            ->assertSee('Masuk')
+            ->assertSee('Masuk Petugas')
             ->assertSee('href="'.route('login').'"', false)
             ->assertDontSee('href="'.route('dasbor').'"', false);
 
         $this->actingAs(User::factory()->create())
             ->get(route('posko.publik'))
             ->assertOk()
-            ->assertSee('Dasbor')
+            ->assertSee('Dasbor Petugas')
             ->assertSee('href="'.route('dasbor').'"', false)
             ->assertDontSee('href="'.route('login').'"', false);
+    }
+
+    public function test_public_posko_page_links_to_report_and_request_tracking(): void
+    {
+        $this->get(route('posko.publik'))
+            ->assertOk()
+            ->assertSee('href="'.route('laporan-kejadian.publik.cek').'"', false)
+            ->assertSee('Cek Laporan')
+            ->assertSee('href="'.route('permintaan-mendesak.lacak').'"', false)
+            ->assertSee('Lacak Permintaan');
     }
 
     public function test_logout_ends_session_and_redirects_to_public_posko(): void
