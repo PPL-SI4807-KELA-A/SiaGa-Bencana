@@ -186,12 +186,12 @@
             ['key' => 'barang', 'label' => 'Data Barang', 'icon' => 'bi-tags', 'route' => 'barang.index', 'hanya_admin' => true],
             ['key' => 'sumber', 'label' => 'Sumber Bantuan', 'icon' => 'bi-gift', 'route' => 'sumber-bantuan.index'],
             ['key' => 'stok', 'label' => 'Stok Logistik', 'icon' => 'bi-box-seam', 'route' => 'stok-posko.index'],
-            ['key' => 'penerimaan', 'label' => 'Penerimaan', 'icon' => 'bi-box-arrow-in-down', 'route' => null],
-            ['key' => 'distribusi', 'label' => 'Distribusi', 'icon' => 'bi-truck', 'route' => null],
+            ['key' => 'penerimaan', 'label' => 'Penerimaan', 'icon' => 'bi-box-arrow-in-down', 'route' => 'penerimaan-logistik.index', 'hanya_relawan' => true],
+            ['key' => 'distribusi', 'label' => 'Distribusi', 'icon' => 'bi-truck', 'route' => 'distribusi-bantuan.index', 'route_admin' => 'admin.distribusi-bantuan.index'],
         ],
         'Permintaan' => [
             ['key' => 'mendesak', 'label' => 'Permintaan Mendesak', 'icon' => 'bi-megaphone', 'route' => 'admin.permintaan-mendesak.index'],
-            ['key' => 'tindaklanjut', 'label' => 'Tindak Lanjut Permintaan', 'icon' => 'bi-list-check', 'route' => null],
+            ['key' => 'tindaklanjut', 'label' => 'Tindak Lanjut Permintaan', 'icon' => 'bi-list-check', 'route' => 'tindak-lanjut-permintaan.index'],
         ],
         'Laporan' => [
             ['key' => 'kategori', 'label' => 'Kategori Bencana', 'icon' => 'bi-bookmark', 'route' => 'kategori-bencana.index', 'hanya_admin' => true],
@@ -207,10 +207,20 @@
         ],
     ];
 
-    // Relawan Posko tidak melihat menu khusus Admin; section yang jadi kosong ikut disembunyikan.
-    $menu = collect($menu)
+    // Admin tidak melihat menu 'hanya_relawan'; Relawan tidak melihat menu 'hanya_admin'.
+    // Menu dengan 'route_admin' memakai route itu untuk Admin BPBD.
+   $menu = collect($menu)
         ->map(fn ($items) => collect($items)
-            ->filter(fn ($item) => $adalahAdmin || empty($item['hanya_admin']))
+            ->filter(fn ($item) => $adalahAdmin
+                ? empty($item['hanya_relawan'])
+                : empty($item['hanya_admin']))
+            ->map(function ($item) use ($adalahAdmin) {
+                if ($adalahAdmin && ! empty($item['route_admin'])) {
+                    $item['route'] = $item['route_admin'];
+                }
+
+                return $item;
+            })
             ->values()
             ->all())
         ->filter(fn ($items) => count($items) > 0)
