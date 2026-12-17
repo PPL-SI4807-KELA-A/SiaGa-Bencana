@@ -24,9 +24,8 @@ use Tests\DuskTestCase;
  * percobaan ke-6 dalam satu menit diblokir.
  *
  * Method test dan partisi yang diwakili:
- * - test_admin_bpbd_dapat_login_dan_masuk_ke_dasbor: kredensial Admin BPBD valid.
+ * - test_admin_bpbd_login_dan_melihat_perlu_ditindaklanjuti: login Admin dan dasbor.
  * - test_relawan_masuk_ke_dasbor_dan_hanya_melihat_poskonya: kredensial Relawan valid dan isolasi posko.
- * - test_admin_melihat_bagian_perlu_ditindaklanjuti_di_dasbor: akses dasbor Admin setelah login.
  * - test_kata_sandi_salah_menampilkan_pesan_error: partisi kata sandi invalid.
  * - test_email_dan_kata_sandi_kosong_menampilkan_pesan_wajib_diisi: partisi field kosong.
  * - test_percobaan_login_keenam_dalam_satu_menit_diblokir: batas throttle 5 dan blokir ke-6.
@@ -50,7 +49,7 @@ class LoginDanDasborTest extends DuskTestCase
         $this->seed(PetugasSeeder::class);
     }
 
-    public function test_admin_bpbd_dapat_login_dan_masuk_ke_dasbor(): void
+    public function test_admin_bpbd_login_dan_melihat_perlu_ditindaklanjuti(): void
     {
         $this->browse(function (Browser $browser) {
             $this->mulaiSebagaiTamu($browser)
@@ -60,7 +59,8 @@ class LoginDanDasborTest extends DuskTestCase
                 ->press('Masuk')
                 ->waitForLocation('/dasbor')
                 ->assertPathIs('/dasbor')
-                ->assertSee('Admin BPBD');
+                ->assertSee('Admin BPBD')
+                ->assertSee('Perlu Ditindaklanjuti');
         });
     }
 
@@ -76,19 +76,6 @@ class LoginDanDasborTest extends DuskTestCase
                 ->assertPathIs('/dasbor')
                 ->assertSeeIn('[data-metric="posko-saya"]', 'Posko Dhafa Bojongsoang')
                 ->assertDontSee('Posko Dhafa Dayeuhkolot');
-        });
-    }
-
-    public function test_admin_melihat_bagian_perlu_ditindaklanjuti_di_dasbor(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $this->mulaiSebagaiTamu($browser)
-                ->visit('/login')
-                ->type('#email', 'admin@siagabencana.test')
-                ->type('#password', 'password')
-                ->press('Masuk')
-                ->waitForLocation('/dasbor')
-                ->assertSee('Perlu Ditindaklanjuti');
         });
     }
 
