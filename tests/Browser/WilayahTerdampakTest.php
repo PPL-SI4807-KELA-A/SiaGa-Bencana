@@ -21,8 +21,7 @@ use Tests\DuskTestCase;
  *
  * Method test dan partisi yang diwakili:
  * - test_admin_dayeuhkolot_tidak_melihat_desa_bojongsoang: filter desa per kecamatan dan reset pilihan.
- * - test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_bawah_1: batas valid bawah dan tanggal hari ini.
- * - test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_atas_100000: batas valid atas.
+ * - test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_1_dan_100000_diterima: batas valid bawah dan atas.
  * - test_jumlah_kk_0_dan_100001_ditolak_dengan_pesan_validasi: batas invalid bawah dan atas.
  * - test_tanggal_kejadian_besok_ditolak: batas tanggal hari berikutnya.
  * - test_desa_dan_tanggal_yang_sama_ditolak: kombinasi unik desa dan tanggal.
@@ -59,7 +58,7 @@ class WilayahTerdampakTest extends DuskTestCase
         });
     }
 
-    public function test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_bawah_1(): void
+    public function test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_1_dan_100000_diterima(): void
     {
         $this->browse(function (Browser $browser) {
             $this->login($browser, 'admin@siagabencana.test');
@@ -72,21 +71,17 @@ class WilayahTerdampakTest extends DuskTestCase
                 ->assertSee('Data wilayah terdampak berhasil ditambahkan.')
                 ->assertSee('Bojongsoang')
                 ->assertSeeIn('table', '1');
-        });
-    }
-
-    public function test_admin_menyimpan_wilayah_dengan_jumlah_kk_batas_atas_100000(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $this->login($browser, 'admin@siagabencana.test');
 
             $browser->visitRoute('wilayah-terdampak.create');
-            $this->isiForm($browser, 100000, now()->toDateString());
+            $this->isiForm($browser, 100000, now()->subDay()->toDateString());
 
             $browser->press('Simpan')
                 ->waitForLocation('/admin/wilayah-terdampak')
                 ->assertSee('Data wilayah terdampak berhasil ditambahkan.')
-                ->assertSee('100.000');
+                ->assertSee('Bojongsoang')
+                ->assertSee('100.000')
+                ->assertSeeIn('table', '1')
+                ->assertSeeIn('table', '100.000');
         });
     }
 
