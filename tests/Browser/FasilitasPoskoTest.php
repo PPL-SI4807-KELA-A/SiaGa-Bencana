@@ -23,8 +23,7 @@ use Tests\DuskTestCase;
  *
  * Method test dan partisi yang diwakili:
  * - test_relawan_dapat_melihat_kolom_terakhir_diubah: relawan posko sendiri.
- * - test_relawan_menambah_fasilitas_dengan_jumlah_batas_bawah_1: batas valid bawah.
- * - test_relawan_menambah_fasilitas_dengan_jumlah_batas_atas_10000: batas valid atas.
+ * - test_relawan_menambah_fasilitas_dengan_jumlah_batas_1_dan_10000_diterima: batas valid bawah dan atas.
  * - test_jumlah_0_dan_10001_ditolak_dengan_pesan_validasi: batas invalid bawah dan atas.
  * - test_nama_fasilitas_ganda_di_posko_yang_sama_ditolak: keunikan dalam satu posko.
  * - test_relawan_posko_lain_tidak_melihat_dan_tidak_bisa_mengubah_fasilitas: isolasi antarposko.
@@ -67,7 +66,7 @@ class FasilitasPoskoTest extends DuskTestCase
         });
     }
 
-    public function test_relawan_menambah_fasilitas_dengan_jumlah_batas_bawah_1(): void
+    public function test_relawan_menambah_fasilitas_dengan_jumlah_batas_1_dan_10000_diterima(): void
     {
         $this->browse(function (Browser $browser) {
             $this->login($browser, 'relawan.bojongsoang@siagabencana.test');
@@ -81,13 +80,6 @@ class FasilitasPoskoTest extends DuskTestCase
                 ->assertSee('Fasilitas posko berhasil ditambahkan.')
                 ->assertSee('Kotak P3K Batas Bawah')
                 ->assertSeeIn('table', '1');
-        });
-    }
-
-    public function test_relawan_menambah_fasilitas_dengan_jumlah_batas_atas_10000(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $this->login($browser, 'relawan.bojongsoang@siagabencana.test');
 
             $browser->visitRoute('fasilitas-posko.create')
                 ->type('#jenis_fasilitas', 'Selimut Batas Atas')
@@ -96,7 +88,9 @@ class FasilitasPoskoTest extends DuskTestCase
                 ->press('Simpan')
                 ->waitForLocation('/relawan/fasilitas-posko')
                 ->assertSee('Fasilitas posko berhasil ditambahkan.')
+                ->assertSee('Kotak P3K Batas Bawah')
                 ->assertSee('Selimut Batas Atas')
+                ->assertSeeIn('table', '1')
                 ->assertSeeIn('table', '10000');
         });
     }
