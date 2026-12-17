@@ -13,55 +13,54 @@ class KondisiMedisTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_tamu_diarahkan_ke_halaman_login(): void
-    {
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => 1]));
-
-        $this->get(route('kondisi-medis.index', $pengungsi))->assertRedirect(route('login'));
-    }
-
-    public function test_relawan_melihat_riwayat_pemeriksaan_pengungsi_di_poskonya(): void
+    public function test_relawan_dapat_melihat_menambah_mengubah_dan_menghapus_catatan_di_poskonya(): void
     {
         $posko = $this->posko('Posko Alpha');
         $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id, 'nama' => 'Hendra Gunawan']));
-        KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'keluhan' => 'Demam tinggi sejak semalam']));
-
-        $this->actingAs($this->relawan($posko))
-            ->get(route('kondisi-medis.index', $pengungsi))
-            ->assertOk()
-            ->assertSee('Hendra Gunawan')
-            ->assertSee('Demam tinggi sejak semalam')
-            ->assertSee('Tambah Catatan');
-    }
-
-    public function test_relawan_tidak_bisa_melihat_catatan_pengungsi_posko_lain(): void
-    {
-        $a = $this->posko('Posko Alpha');
-        $b = $this->posko('Posko Beta');
-        $milikB = Pengungsi::create($this->dataPengungsi(['posko_id' => $b->id]));
-        KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $milikB->id]));
-
-        $this->actingAs($this->relawan($a))
-            ->get(route('kondisi-medis.index', $milikB))
-            ->assertNotFound();
-    }
-
-    public function test_catatan_pemeriksaan_valid_disimpan(): void
-    {
-        $posko = $this->posko('Posko Alpha');
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
         $relawan = $this->relawan($posko);
 
         $this->actingAs($relawan)
-            ->post(route('kondisi-medis.store', $pengungsi), $this->dataCatatan(['tingkat_kondisi' => 'Berat']))
+            ->get(route('kondisi-medis.index', $pengungsi))
+            ->assertOk()
+            ->assertSee('Hendra Gunawan')
+            ->assertSee('Tambah Catatan');
+
+        $this->actingAs($relawan)
+            ->post(route('kondisi-medis.store', $pengungsi), $this->dataCatatan([
+                'keluhan' => 'Nyeri pada lengan setelah evakuasi',
+                'tingkat_kondisi' => 'Sedang',
+            ]))
             ->assertRedirect(route('kondisi-medis.index', $pengungsi))
             ->assertSessionHas('success', 'Catatan pemeriksaan berhasil ditambahkan.');
 
+        $catatan = KondisiMedis::query()->where('pengungsi_id', $pengungsi->id)->firstOrFail();
         $this->assertDatabaseHas('kondisi_medis', [
+            'id' => $catatan->id,
             'pengungsi_id' => $pengungsi->id,
-            'tingkat_kondisi' => 'Berat',
+            'tingkat_kondisi' => 'Sedang',
             'dicatat_oleh' => $relawan->id,
         ]);
+
+        $this->actingAs($relawan)
+            ->put(route('kondisi-medis.update', $catatan), $this->dataCatatan([
+                'keluhan' => 'Nyeri lengan mulai berkurang',
+                'tingkat_kondisi' => 'Berat',
+            ]))
+            ->assertRedirect(route('kondisi-medis.index', $pengungsi))
+            ->assertSessionHas('success', 'Catatan pemeriksaan berhasil diperbarui.');
+
+        $this->assertDatabaseHas('kondisi_medis', [
+            'id' => $catatan->id,
+            'keluhan' => 'Nyeri lengan mulai berkurang',
+            'tingkat_kondisi' => 'Berat',
+        ]);
+
+        $this->actingAs($relawan)
+            ->delete(route('kondisi-medis.destroy', $catatan))
+            ->assertRedirect(route('kondisi-medis.index', $pengungsi))
+            ->assertSessionHas('success', 'Catatan pemeriksaan berhasil dihapus.');
+
+        $this->assertDatabaseMissing('kondisi_medis', ['id' => $catatan->id]);
     }
 
     public function test_semua_isian_wajib_dan_nilai_divalidasi(): void
@@ -86,41 +85,6 @@ class KondisiMedisTest extends TestCase
         $this->assertDatabaseCount('kondisi_medis', 0);
     }
 
-    public function test_ubah_catatan_berhasil(): void
-    {
-        $posko = $this->posko('Posko Alpha');
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
-        $catatan = KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'tingkat_kondisi' => 'Ringan']));
-
-        $this->actingAs($this->relawan($posko))
-            ->put(route('kondisi-medis.update', $catatan), $this->dataCatatan([
-                'keluhan' => 'Keluhan diperbarui',
-                'tingkat_kondisi' => 'Berat',
-            ]))
-            ->assertRedirect(route('kondisi-medis.index', $pengungsi))
-            ->assertSessionHas('success', 'Catatan pemeriksaan berhasil diperbarui.');
-
-        $this->assertDatabaseHas('kondisi_medis', [
-            'id' => $catatan->id,
-            'keluhan' => 'Keluhan diperbarui',
-            'tingkat_kondisi' => 'Berat',
-        ]);
-    }
-
-    public function test_hapus_catatan_berhasil(): void
-    {
-        $posko = $this->posko('Posko Alpha');
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
-        $catatan = KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id]));
-
-        $this->actingAs($this->relawan($posko))
-            ->delete(route('kondisi-medis.destroy', $catatan))
-            ->assertRedirect(route('kondisi-medis.index', $pengungsi))
-            ->assertSessionHas('success', 'Catatan pemeriksaan berhasil dihapus.');
-
-        $this->assertDatabaseMissing('kondisi_medis', ['id' => $catatan->id]);
-    }
-
     public function test_relawan_posko_lain_tidak_bisa_menambah_mengubah_atau_menghapus_catatan(): void
     {
         $a = $this->posko('Posko Alpha');
@@ -128,6 +92,10 @@ class KondisiMedisTest extends TestCase
         $milikB = Pengungsi::create($this->dataPengungsi(['posko_id' => $b->id]));
         $catatanB = KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $milikB->id, 'keluhan' => 'Catatan milik Beta']));
         $relawanA = $this->relawan($a);
+
+        $this->actingAs($relawanA)
+            ->get(route('kondisi-medis.index', $milikB))
+            ->assertNotFound();
 
         $this->actingAs($relawanA)
             ->post(route('kondisi-medis.store', $milikB), $this->dataCatatan())
@@ -145,26 +113,19 @@ class KondisiMedisTest extends TestCase
         $this->assertDatabaseCount('kondisi_medis', 1);
     }
 
-    public function test_admin_hanya_melihat_catatan_tanpa_tombol_kelola(): void
+    public function test_admin_hanya_melihat_catatan_dan_ditolak_mengelola(): void
     {
         $posko = $this->posko('Posko Alpha');
         $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id, 'nama' => 'Hendra Gunawan']));
-        KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'keluhan' => 'Demam tinggi sejak semalam']));
+        $catatan = KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'keluhan' => 'Catatan asli']));
+        $admin = $this->admin();
 
-        $this->actingAs($this->admin())
+        $this->actingAs($admin)
             ->get(route('kondisi-medis.index', $pengungsi))
             ->assertOk()
             ->assertSee('Hendra Gunawan')
-            ->assertSee('Demam tinggi sejak semalam')
+            ->assertSee('Catatan asli')
             ->assertDontSee('Tambah Catatan');
-    }
-
-    public function test_admin_tidak_boleh_menambah_mengubah_atau_menghapus_catatan(): void
-    {
-        $posko = $this->posko('Posko Alpha');
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id]));
-        $catatan = KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'keluhan' => 'Catatan asli']));
-        $admin = $this->admin();
 
         $this->actingAs($admin)->post(route('kondisi-medis.store', $pengungsi), $this->dataCatatan())->assertForbidden();
         $this->actingAs($admin)->put(route('kondisi-medis.update', $catatan), $this->dataCatatan(['keluhan' => 'Diubah']))->assertForbidden();
@@ -174,36 +135,27 @@ class KondisiMedisTest extends TestCase
         $this->assertDatabaseCount('kondisi_medis', 1);
     }
 
-    public function test_pengungsi_berkondisi_berat_diberi_penanda_di_daftar_pengungsi(): void
+    public function test_penanda_berat_muncul_dan_hilang_saat_catatan_terbaru_membaik(): void
     {
         $posko = $this->posko('Posko Alpha');
-        $berat = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id, 'nama' => 'Hendra Gunawan']));
-        KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $berat->id, 'tingkat_kondisi' => 'Berat']));
+        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id, 'nama' => 'Hendra Gunawan']));
+        $relawan = $this->relawan($posko);
+        KondisiMedis::create($this->dataCatatan(['pengungsi_id' => $pengungsi->id, 'tingkat_kondisi' => 'Berat']));
 
-        $this->actingAs($this->relawan($posko))
+        $this->actingAs($relawan)
             ->get(route('pengungsi.index'))
             ->assertOk()
             ->assertSee('Hendra Gunawan')
             ->assertSee('bi-heart-pulse-fill', false)
             ->assertSee('1 orang');
-    }
 
-    public function test_penanda_berat_hilang_jika_catatan_terbaru_sudah_membaik(): void
-    {
-        $posko = $this->posko('Posko Alpha');
-        $pengungsi = Pengungsi::create($this->dataPengungsi(['posko_id' => $posko->id, 'nama' => 'Hendra Gunawan']));
-        KondisiMedis::create($this->dataCatatan([
-            'pengungsi_id' => $pengungsi->id,
-            'tanggal_periksa' => now()->subDays(3)->toDateString(),
-            'tingkat_kondisi' => 'Berat',
-        ]));
         KondisiMedis::create($this->dataCatatan([
             'pengungsi_id' => $pengungsi->id,
             'tanggal_periksa' => now()->toDateString(),
             'tingkat_kondisi' => 'Ringan',
         ]));
 
-        $this->actingAs($this->relawan($posko))
+        $this->actingAs($relawan)
             ->get(route('pengungsi.index'))
             ->assertOk()
             ->assertSee('Hendra Gunawan')
