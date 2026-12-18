@@ -48,17 +48,11 @@ class VerifikasiLaporanTest extends TestCase
 
     // ===== Model dan status =====
 
-    public function test_laporan_baru_berstatus_menunggu_verifikasi(): void
+    public function test_status_laporan_default_menunggu_lalu_mengikuti_hasil_verifikasi(): void
     {
         $laporan = $this->laporan();
-
         $this->assertNull($laporan->verifikasi);
         $this->assertSame('Menunggu Verifikasi', $laporan->status);
-    }
-
-    public function test_status_laporan_mengikuti_hasil_verifikasi(): void
-    {
-        $laporan = $this->laporan();
 
         $v = $this->verifikasi($laporan);
         $this->assertSame('Terverifikasi', $laporan->fresh()->status);
@@ -79,15 +73,16 @@ class VerifikasiLaporanTest extends TestCase
         $this->verifikasi($laporan, ['hasil' => 'Ditolak']);
     }
 
-    // ===== Daftar dan menu =====
+    // ===== Daftar =====
 
-    public function test_judul_halaman_verifikasi_index(): void
+    public function test_halaman_daftar_menampilkan_judul_dan_menu_sidebar(): void
     {
         $this->laporan();
 
         $this->get(route('verifikasi-laporan.index'))
             ->assertOk()
-            ->assertSee('<title>Verifikasi Laporan - SiaGa Bencana</title>', false);
+            ->assertSee('<title>Verifikasi Laporan - SiaGa Bencana</title>', false)
+            ->assertSee('href="' . route('verifikasi-laporan.index') . '"', false);
     }
 
     public function test_tab_menampilkan_laporan_sesuai_status(): void
@@ -126,16 +121,9 @@ class VerifikasiLaporanTest extends TestCase
             ->assertDontSee('LAP-2611-0001');
     }
 
-    public function test_menu_verifikasi_laporan_di_sidebar_mengarah_ke_halaman_verifikasi(): void
-    {
-        $this->get(route('verifikasi-laporan.index'))
-            ->assertOk()
-            ->assertSee('href="' . route('verifikasi-laporan.index') . '"', false);
-    }
-
     // ===== Detail dan form =====
 
-    public function test_judul_dan_isi_halaman_detail_verifikasi(): void
+    public function test_detail_laporan_belum_diverifikasi_menampilkan_isi_dan_form_simpan(): void
     {
         $laporan = $this->laporan();
 
@@ -144,15 +132,7 @@ class VerifikasiLaporanTest extends TestCase
             ->assertSee('<title>Detail Verifikasi Laporan - SiaGa Bencana</title>', false)
             ->assertSee('LAP-2611-0001')
             ->assertSee('Citeureup')
-            ->assertSee('Laporan ini belum diverifikasi.');
-    }
-
-    public function test_detail_laporan_belum_diverifikasi_menampilkan_form_simpan(): void
-    {
-        $laporan = $this->laporan();
-
-        $this->get(route('verifikasi-laporan.show', $laporan))
-            ->assertOk()
+            ->assertSee('Laporan ini belum diverifikasi.')
             ->assertSee('action="' . route('verifikasi-laporan.store', $laporan) . '"', false)
             ->assertSee('Simpan Hasil Verifikasi')
             ->assertSee('Catatan internal')
@@ -175,34 +155,30 @@ class VerifikasiLaporanTest extends TestCase
 
     // ===== Simpan =====
 
-    public function test_terverifikasi_dengan_prioritas_tersimpan_dan_status_berubah(): void
+    public function test_simpan_terverifikasi_dengan_dan_tanpa_prioritas_berhasil(): void
     {
-        $laporan = $this->laporan();
+        $dengan = $this->laporan('LAP-2611-0001');
+        $tanpa = $this->laporan('LAP-2611-0002');
 
-        $this->post(route('verifikasi-laporan.store', $laporan), [
+        $this->post(route('verifikasi-laporan.store', $dengan), [
             'hasil' => 'Terverifikasi',
             'prioritas' => 'Tinggi',
             'catatan_internal' => 'Cocok dengan laporan relawan',
         ])->assertRedirect(route('verifikasi-laporan.index', ['tab' => 'terverifikasi']));
 
         $this->assertDatabaseHas('verifikasi_laporan', [
-            'laporan_kejadian_id' => $laporan->id,
+            'laporan_kejadian_id' => $dengan->id,
             'hasil' => 'Terverifikasi',
             'prioritas' => 'Tinggi',
             'user_id' => auth()->id(),
         ]);
-        $this->assertSame('Terverifikasi', $laporan->fresh()->status);
-    }
+        $this->assertSame('Terverifikasi', $dengan->fresh()->status);
 
-    public function test_terverifikasi_tanpa_prioritas_diperbolehkan(): void
-    {
-        $laporan = $this->laporan();
-
-        $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Terverifikasi'])
+        $this->post(route('verifikasi-laporan.store', $tanpa), ['hasil' => 'Terverifikasi'])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('verifikasi_laporan', [
-            'laporan_kejadian_id' => $laporan->id,
+            'laporan_kejadian_id' => $tanpa->id,
             'prioritas' => null,
         ]);
     }
