@@ -40,7 +40,7 @@
 
     @if($laporan->foto)
         <hr>
-        <img src="{{ asset('storage/' . $laporan->foto) }}" alt="Foto kejadian"
+        <img src="{{ $laporan->foto_url }}" alt="Foto kejadian"
              class="img-fluid rounded" style="max-height: 350px">
     @endif
 </div>

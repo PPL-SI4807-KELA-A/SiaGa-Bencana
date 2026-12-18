@@ -29,7 +29,7 @@ class PengungsiController extends Controller
         $pengungsi = $dasar()
             ->when($cari !== '', function ($q) use ($cari) {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $cari).'%';
-                $q->where(fn ($w) => $w->where('nama', 'like', $like)->orWhere('alamat_asal', 'like', $like));
+                $q->where(fn ($w) => $w->whereLike('nama', $like)->orWhereLike('alamat_asal', $like));
             })
             ->when(in_array($status, Pengungsi::STATUS, true), fn ($q) => $q->where('status', $status))
             ->orderByDesc('id')
