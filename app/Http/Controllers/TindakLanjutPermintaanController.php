@@ -99,7 +99,7 @@ class TindakLanjutPermintaanController extends Controller
             ->selectSub((clone $tindakLanjutTerakhir)->select('tl.id'), 'tindak_lanjut_terakhir_id')
             ->selectSub((clone $tindakLanjutTerakhir)->select('tl.prioritas'), 'prioritas_terakhir')
             ->selectSub((clone $tindakLanjutTerakhir)->select('tl.status'), 'status_tindak_lanjut_terakhir')
-            ->orderByRaw("CASE prioritas_terakhir WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 WHEN 'Rendah' THEN 3 ELSE 4 END")
+            ->orderByRaw("CASE (SELECT tl2.prioritas FROM tindak_lanjut_permintaan AS tl2 WHERE tl2.permintaan_id = permintaan_mendesak.id ORDER BY tl2.id DESC LIMIT 1) WHEN 'Tinggi' THEN 1 WHEN 'Sedang' THEN 2 WHEN 'Rendah' THEN 3 ELSE 4 END")
             ->orderBy('permintaan_mendesak.created_at')
             ->orderBy('permintaan_mendesak.id')
             ->paginate(15);

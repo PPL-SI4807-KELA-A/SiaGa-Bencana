@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class LaporanKejadian extends Model
 {
@@ -23,6 +24,20 @@ class LaporanKejadian extends Model
     public function kategori()
     {
         return $this->belongsTo(KategoriBencana::class, 'kategori_bencana_id');
+    }
+
+    // URL foto: disk "public" lewat /storage (lokal), disk lain (Supabase Storage) lewat URL disk.
+    public function getFotoUrlAttribute(): ?string
+    {
+        if (! $this->foto) {
+            return null;
+        }
+
+        $disk = config('filesystems.foto_disk');
+
+        return $disk === 'public'
+            ? asset('storage/' . $this->foto)
+            : Storage::disk($disk)->url($this->foto);
     }
 
     public static function buatKode(): string
