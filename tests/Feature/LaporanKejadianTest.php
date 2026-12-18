@@ -276,4 +276,13 @@ class LaporanKejadianTest extends TestCase
 
         $this->assertDatabaseHas('kategori_bencana', ['id' => $kategori->id, 'aktif' => false]);
     }
+    public function test_percobaan_cek_kode_berlebih_ditolak_dengan_status_429(): void
+{
+    for ($i = 0; $i < 20; $i++) {
+        $this->get(route('laporan-kejadian.publik.cek', ['kode' => 'LAP-0000-0000']))->assertOk();
+    }
+
+    $this->get(route('laporan-kejadian.publik.cek', ['kode' => 'LAP-0000-0000']))
+        ->assertStatus(429);
+}
 }

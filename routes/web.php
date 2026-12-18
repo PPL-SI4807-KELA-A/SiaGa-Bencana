@@ -130,7 +130,10 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
 });
 
 // DAHIF-9
-Route::prefix('lapor-kejadian')->name('laporan-kejadian.publik.')->group(function () {
+Route::prefix('lapor-kejadian')
+    ->name('laporan-kejadian.publik.')
+    ->middleware('throttle:20,1')
+    ->group(function () {
     Route::get('/', [LaporanKejadianPublikController::class, 'create'])->name('create');
     Route::post('/', [LaporanKejadianPublikController::class, 'store'])->name('store');
     Route::get('/cek', [LaporanKejadianPublikController::class, 'cek'])->name('cek');
