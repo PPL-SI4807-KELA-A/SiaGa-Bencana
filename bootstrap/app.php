@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectUsersTo('/dasbor');
+        // Vercel meneruskan request lewat proxy HTTPS; percayai header X-Forwarded-*
+        // agar URL, redirect, dan cookie memakai https.
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'peran' => PastikanPeran::class,
         ]);

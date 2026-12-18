@@ -33,7 +33,7 @@ class LaporanKejadianPublikController extends Controller
         $data['kode_pelacakan'] = LaporanKejadian::buatKode();
 
         if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('laporan-kejadian', 'public');
+            $data['foto'] = $request->file('foto')->store('laporan-kejadian', config('filesystems.foto_disk'));
         }
 
         $laporan = LaporanKejadian::create($data);
@@ -92,9 +92,9 @@ class LaporanKejadianPublikController extends Controller
 
         if ($request->hasFile('foto')) {
             if ($laporan->foto) {
-                Storage::disk('public')->delete($laporan->foto);
+                Storage::disk(config('filesystems.foto_disk'))->delete($laporan->foto);
             }
-            $data['foto'] = $request->file('foto')->store('laporan-kejadian', 'public');
+            $data['foto'] = $request->file('foto')->store('laporan-kejadian', config('filesystems.foto_disk'));
         }
 
         $laporan->update($data);
@@ -113,7 +113,7 @@ class LaporanKejadianPublikController extends Controller
         }
 
         if ($laporan->foto) {
-            Storage::disk('public')->delete($laporan->foto);
+            Storage::disk(config('filesystems.foto_disk'))->delete($laporan->foto);
         }
         $laporan->delete();
 

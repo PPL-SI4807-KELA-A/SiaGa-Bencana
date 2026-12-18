@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Disk Foto Laporan Kejadian
+    |--------------------------------------------------------------------------
+    |
+    | Lokal memakai disk "public". Di Vercel filesystem tidak permanen,
+    | sehingga foto disimpan ke Supabase Storage lewat disk "s3".
+    |
+    */
+
+    'foto_disk' => env('FOTO_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |

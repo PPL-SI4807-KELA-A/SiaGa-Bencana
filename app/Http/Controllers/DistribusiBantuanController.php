@@ -62,10 +62,10 @@ class DistribusiBantuanController extends Controller
         if (! empty($filter['cari']) && trim($filter['cari']) !== '') {
             $kataKunci = trim($filter['cari']);
             $distribusiQuery->where(function ($query) use ($kataKunci): void {
-                $query->where('penerima', 'like', '%'.$kataKunci.'%')
+                $query->whereLike('penerima', '%'.$kataKunci.'%')
                     ->orWhereHas('stokPosko', function ($stokQuery) use ($kataKunci): void {
-                        $stokQuery->where('nama_barang', 'like', '%'.$kataKunci.'%')
-                            ->orWhere('kode_barang', 'like', '%'.$kataKunci.'%');
+                        $stokQuery->whereLike('nama_barang', '%'.$kataKunci.'%')
+                            ->orWhereLike('kode_barang', '%'.$kataKunci.'%');
                     });
             });
         }

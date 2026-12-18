@@ -47,6 +47,7 @@ jobs:
               "CHORE: Pembaruan Dependency Keamanan": { branch: "dhafa", docsOnly: false },
               "CHORE: Login dan Dashboard Monitoring": { branch: "dhafa", docsOnly: false },
               "CHORE: Setup Laravel Dusk": { branch: "dhafa", docsOnly: false },
+              "CHORE: Hosting Vercel dan Supabase": { branch: "dhafa", docsOnly: false },
               "CHORE: Layout Bersama": { branch: "arkan", docsOnly: false }
             };
 

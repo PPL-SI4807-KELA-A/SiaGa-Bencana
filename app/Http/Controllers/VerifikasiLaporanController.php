@@ -27,8 +27,8 @@ class VerifikasiLaporanController extends Controller
 
         if ($cari !== '') {
             $query->where(function ($w) use ($cari) {
-                $w->where('kode_pelacakan', 'like', "%{$cari}%")
-                  ->orWhere('desa_kelurahan', 'like', "%{$cari}%");
+                $w->whereLike('kode_pelacakan', "%{$cari}%")
+                  ->orWhereLike('desa_kelurahan', "%{$cari}%");
             });
         }
 
