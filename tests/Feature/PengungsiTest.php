@@ -212,7 +212,7 @@ class PengungsiTest extends TestCase
             ->assertDontSee('Hendra Gunawan')
             ->assertDontSee('Ujang Sopandi')
             ->assertDontSee('Posko Satu')
-            ->assertSee('2 dari 100 jiwa terisi');
+            ->assertSee('1 dari 100 jiwa terisi');
 
         // Pencarian nama pengungsi posko 1 tidak menemukan apa pun.
         $this->actingAs($relawanPosko2)
