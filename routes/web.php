@@ -132,7 +132,7 @@ Route::middleware(['auth', 'peran:Admin BPBD'])->group(function () {
 // DAHIF-9
 Route::prefix('lapor-kejadian')
     ->name('laporan-kejadian.publik.')
-    ->middleware('throttle:20,1')
+    ->middleware('throttle:20,1,laporan')
     ->group(function () {
     Route::get('/', [LaporanKejadianPublikController::class, 'create'])->name('create');
     Route::post('/', [LaporanKejadianPublikController::class, 'store'])->name('store');
