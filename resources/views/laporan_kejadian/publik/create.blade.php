@@ -8,13 +8,17 @@
 
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
+    <div class="alert alert-info d-flex justify-content-between align-items-center">
+        <span>Sudah pernah melapor? Pantau status laporan Anda dengan kode pelacakan.</span>
+        <a href="{{ route('laporan-kejadian.publik.cek') }}" class="btn btn-sm btn-outline-primary">Cek Kode</a>
+    </div>
+
     <div class="card">
         <div class="card-body">
             <form action="{{ route('laporan-kejadian.publik.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @include('laporan_kejadian.publik._form')
                 <button type="submit" class="btn btn-primary">Kirim Laporan</button>
-                <a href="{{ route('laporan-kejadian.publik.cek') }}" class="btn btn-outline-secondary">Cek Kode</a>
             </form>
         </div>
     </div>
