@@ -83,13 +83,15 @@ class SumberBantuanTest extends DuskTestCase
     }
 
     public function test_tamu_diarahkan_ke_login_saat_membuka_sumber_bantuan(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $browser->visit('/sumber-bantuan')
-                ->waitForLocation('/login')
-                ->assertPathIs('/login');
-        });
-    }
+{
+    $this->browse(function (Browser $browser) {
+        $browser->visit('/posko')
+            ->deleteCookie(config('session.cookie'))
+            ->visit('/sumber-bantuan')
+            ->waitForLocation('/login')
+            ->assertPathIs('/login');
+    });
+}
 
     private function masukSebagaiAdmin(Browser $browser): Browser
     {
