@@ -99,6 +99,7 @@ Setiap PIC wajib menambahkan test Laravel Dusk di `tests/Browser` untuk PBI Spri
   | `CHORE: Pembaruan Dependency Keamanan` | `dhafa` | `composer.lock`, `.gitignore`, dan file cache bootstrap hasil generate untuk perbaikan kerentanan dependency (hasil Trivy/composer audit) |
   | `CHORE: Login dan Dashboard Monitoring` | `dhafa` | File aplikasi untuk login/logout dan Dashboard Monitoring |
   | `CHORE: Setup Laravel Dusk` | `dhafa` | Instalasi Laravel Dusk, panduan Dusk, dan test Dusk untuk login, logout, dan dasbor |
+  | `CHORE: Hosting Vercel dan Supabase` | `dhafa` | Konfigurasi deploy Vercel (`vercel.json`, `api/index.php`, `.vercelignore`), paket penyimpanan S3 untuk Supabase Storage, penyesuaian query/migration agar kompatibel dengan PostgreSQL, dan panduan hosting |
   | `CHORE: Layout Bersama` | `arkan` | File aplikasi untuk layout Blade dan Bootstrap bersama |
 
   Aturan file terbatas (`.env`, workflow, dan `StokService`) tetap berlaku untuk PR CHORE.

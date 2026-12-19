@@ -103,7 +103,7 @@ class DashboardController extends Controller
                     $query->whereColumn('jumlah_terisi', '>=', 'kapasitas')
                         ->orWhereRaw('jumlah_terisi * 100 >= 80 * kapasitas');
                 })
-                ->orderByRaw('jumlah_terisi / NULLIF(kapasitas, 0) DESC')
+                ->orderByRaw('(jumlah_terisi * 1.0) / NULLIF(kapasitas, 0) DESC')
                 ->limit(5)
                 ->get(['nama_posko', 'jumlah_terisi', 'kapasitas', 'status_operasional'])
                 ->map(fn (Posko $posko): array => [
@@ -123,7 +123,7 @@ class DashboardController extends Controller
             ? DB::table('stok_poskos as stok')
                 ->join('posko', 'posko.id', '=', 'stok.posko_id')
                 ->whereColumn('stok.jumlah_stok', '<=', 'stok.batas_minimum')
-                ->orderByRaw('(CAST(stok.jumlah_stok AS SIGNED) - CAST(stok.batas_minimum AS SIGNED)) ASC')
+                ->orderByRaw('((stok.jumlah_stok + 0.0) - stok.batas_minimum) ASC')
                 ->limit(5)
                 ->get([
                     'posko.nama_posko', 'stok.nama_barang', 'stok.jumlah_stok',
@@ -206,7 +206,7 @@ class DashboardController extends Controller
                 ->join('posko', 'posko.id', '=', 'stok.posko_id')
                 ->where('stok.posko_id', $posko->id)
                 ->whereColumn('stok.jumlah_stok', '<=', 'stok.batas_minimum')
-                ->orderByRaw('(CAST(stok.jumlah_stok AS SIGNED) - CAST(stok.batas_minimum AS SIGNED)) ASC')
+                ->orderByRaw('((stok.jumlah_stok + 0.0) - stok.batas_minimum) ASC')
                 ->limit(5)
                 ->get([
                     'posko.nama_posko', 'stok.nama_barang', 'stok.jumlah_stok',

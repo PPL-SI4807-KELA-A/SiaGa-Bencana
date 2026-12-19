@@ -49,7 +49,7 @@
             @endif
 
             @if($laporan->foto)
-                <img src="{{ asset('storage/' . $laporan->foto) }}" alt="Foto kejadian"
+                <img src="{{ $laporan->foto_url }}" alt="Foto kejadian"
                      class="img-fluid rounded mb-3" style="max-height: 300px">
             @endif
 

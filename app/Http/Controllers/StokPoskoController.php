@@ -66,8 +66,8 @@ class StokPoskoController extends Controller
         if ($request->filled('q')) {
             $kata = trim($request->input('q'));
             $query->where(function ($q) use ($kata) {
-                $q->where('nama_barang', 'like', "%{$kata}%")
-                  ->orWhere('kode_barang', 'like', "%{$kata}%");
+                $q->whereLike('nama_barang', "%{$kata}%")
+                  ->orWhereLike('kode_barang', "%{$kata}%");
             });
         }
 
