@@ -44,8 +44,8 @@ class VerifikasiLaporanTest extends DuskTestCase
                 ->radio('hasil', 'Terverifikasi')
                 ->radio('prioritas', 'Tinggi')
                 ->press('Simpan Hasil Verifikasi')
+                ->waitForText('Hasil verifikasi berhasil disimpan.')
                 ->assertPathIs('/verifikasi-laporan')
-                ->assertSee('Hasil verifikasi berhasil disimpan.')
                 ->assertSee('LAP-2611-9001');
         });
 
@@ -62,7 +62,7 @@ class VerifikasiLaporanTest extends DuskTestCase
                 ->visit('/verifikasi-laporan/' . $laporan->id)
                 ->radio('hasil', 'Ditolak')
                 ->press('Simpan Hasil Verifikasi')
-                ->assertSee('Alasan penolakan wajib diisi jika laporan ditolak.');
+                ->waitForText('Alasan penolakan wajib diisi jika laporan ditolak.');
         });
 
         $this->assertDatabaseCount('verifikasi_laporan', 0);
@@ -82,9 +82,10 @@ class VerifikasiLaporanTest extends DuskTestCase
             $browser->loginAs($admin)
                 ->visit('/verifikasi-laporan/' . $laporan->id)
                 ->press('Batalkan Verifikasi')
+                ->waitForDialog()
                 ->acceptDialog()
-                ->assertPathIs('/verifikasi-laporan')
-                ->assertSee('Verifikasi dibatalkan.');
+                ->waitForText('Verifikasi dibatalkan.')
+                ->assertPathIs('/verifikasi-laporan');
         });
 
         $this->assertSame('Menunggu Verifikasi', $laporan->fresh()->status);
