@@ -43,7 +43,7 @@ class PenerimaanLogistikTest extends DuskTestCase
                 ->select('stok_posko_id', (string) $stok->id)
                 ->type('jumlah', '5')
                 ->press('Simpan Penerimaan')
-                ->assertSee('Penerimaan logistik berhasil dicatat dan stok diperbarui.')
+                ->waitForText('Penerimaan logistik berhasil dicatat dan stok diperbarui.')
                 ->visitRoute('stok-posko.index')
                 ->assertSee('Air Mineral Dusk')
                 ->assertSee('15 karton');
