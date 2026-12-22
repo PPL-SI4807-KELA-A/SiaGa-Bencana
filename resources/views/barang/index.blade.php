@@ -3,6 +3,7 @@
 @section('title', 'Data Barang')
 @section('judul', 'Data Barang')
 @section('subjudul', 'Kelola daftar barang bantuan')
+@section('menu_aktif', 'barang')
 
 @section('content')
 <div class="container-fluid px-0" style="max-width: 1200px;">

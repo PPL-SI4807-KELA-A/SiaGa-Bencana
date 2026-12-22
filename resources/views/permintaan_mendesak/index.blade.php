@@ -3,6 +3,7 @@
 @section('title', 'Permintaan Mendesak')
 @section('judul', 'Permintaan Mendesak')
 @section('subjudul', 'Daftar seluruh permintaan kebutuhan mendesak')
+@section('menu_aktif', 'mendesak')
 
 @section('content')
 <div class="container-fluid px-0" style="max-width: 1200px;">
