@@ -1,6 +1,7 @@
 @extends('layouts.guest')
 
 @section('title', 'Lacak Permintaan')
+@section('menu_aktif', 'lacak-permintaan')
 
 @section('content')
 <div class="container-fluid px-0" style="max-width: 640px;">

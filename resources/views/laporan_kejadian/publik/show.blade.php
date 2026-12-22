@@ -1,5 +1,6 @@
 @extends('layouts.guest')
 @section('title', 'Status Laporan')
+@section('menu_aktif', 'cek-laporan')
 
 @section('content')
 @php
