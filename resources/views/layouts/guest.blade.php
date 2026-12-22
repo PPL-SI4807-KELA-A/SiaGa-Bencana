@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'SiaGa Bencana')</title>
+    @hasSection('title')
+        <title>@yield('title') - SiaGa Bencana</title>
+    @else
+        <title>SiaGa Bencana</title>
+    @endif
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/siaga-icon.svg') }}?v=2">
