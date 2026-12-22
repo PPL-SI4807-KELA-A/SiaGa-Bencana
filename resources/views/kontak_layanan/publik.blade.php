@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Kontak Layanan Darurat - SiaGa Bencana')
+@section('title', 'Kontak Layanan Darurat')
 @section('menu_aktif', 'kontak')
 
 @section('content')
