@@ -1,5 +1,6 @@
 @extends('layouts.guest')
 @section('title', 'Lapor Kejadian Bencana')
+@section('menu_aktif', 'lapor-kejadian')
 
 @section('content')
 <div class="container py-4" style="max-width: 800px">
