@@ -12,6 +12,7 @@ class PoskoController extends Controller
     public function index(): View
     {
         $posko = Posko::query()
+            ->withCount('pengungsiAktif as terisi_aktif')
             ->orderBy('nama_posko')
             ->paginate(10)
             ->withQueryString();
@@ -35,6 +36,8 @@ class PoskoController extends Controller
 
     public function show(Posko $posko): View
     {
+        $posko->loadCount('pengungsiAktif as terisi_aktif');
+
         return view('posko.show', compact('posko'));
     }
 

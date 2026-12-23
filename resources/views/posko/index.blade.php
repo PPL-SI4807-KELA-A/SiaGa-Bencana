@@ -54,7 +54,7 @@
                                 <td>{{ $item->desa_kelurahan }}, {{ $item->kecamatan }}</td>
                                 <td>{{ $item->penanggung_jawab }}</td>
                                 <td class="text-end">{{ number_format($item->kapasitas, 0, ',', '.') }}</td>
-                                <td class="text-end">{{ number_format($item->jumlah_terisi, 0, ',', '.') }}</td>
+                                <td class="text-end">{{ number_format($item->terisi_aktif, 0, ',', '.') }}</td>
                                 <td class="text-end fw-semibold">{{ number_format($item->sisa_kapasitas, 0, ',', '.') }}</td>
                                 <td>
                                     <span class="badge {{ \App\Models\Posko::WARNA_STATUS_KESIAPAN[$item->status_kesiapan] }}">{{ $item->status_kesiapan }}</span>

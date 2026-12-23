@@ -62,11 +62,6 @@
             <input id="kapasitas" name="kapasitas" type="number" min="1" max="10000" step="1" class="form-control @error('kapasitas') is-invalid @enderror" value="{{ old('kapasitas', $posko->kapasitas ?? null) }}" required>
             @error('kapasitas') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
-        <div class="col-md-6 mb-4">
-            <label for="jumlah_terisi" class="form-label">Jumlah Terisi <span class="text-danger">*</span></label>
-            <input id="jumlah_terisi" name="jumlah_terisi" type="number" min="0" max="10000" step="1" class="form-control @error('jumlah_terisi') is-invalid @enderror" value="{{ old('jumlah_terisi', $posko->jumlah_terisi ?? 0) }}" required>
-            @error('jumlah_terisi') <div class="invalid-feedback">{{ $message }}</div> @enderror
-        </div>
     </div>
 
     <div class="d-flex gap-2">
