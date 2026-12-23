@@ -364,4 +364,20 @@ class VerifikasiLaporanTest extends TestCase
         ->assertOk()
         ->assertSee('<span class="nav-badge">2</span>', false);
 }
+public function test_lonceng_notifikasi_menuju_verifikasi_laporan(): void
+{
+    $admin = User::factory()->create();
+    $tautan = '<a href="'.route('verifikasi-laporan.index').'" class="icon-btn';
+
+    $this->actingAs($admin)->get(route('dasbor'))
+        ->assertOk()
+        ->assertSee($tautan, false)
+        ->assertDontSee('<span class="dot">', false);
+
+    $this->laporan('LAP-2611-0001');
+
+    $this->actingAs($admin)->get(route('dasbor'))
+        ->assertOk()
+        ->assertSee('<span class="dot">1</span>', false);
+}
 }
