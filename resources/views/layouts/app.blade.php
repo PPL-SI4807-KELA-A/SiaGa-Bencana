@@ -167,7 +167,10 @@
         ->implode('');
     $inisial     = $inisial !== '' ? $inisial : 'U';
 
-    $badgeVerifikasi = 5;
+    // Jumlah laporan yang belum diverifikasi. Null (badge disembunyikan) jika tidak ada atau bukan Admin BPBD.
+$badgeVerifikasi = $adalahAdmin
+    ? (\App\Models\LaporanKejadian::whereDoesntHave('verifikasi')->count() ?: null)
+    : null;
 
     // Menu sesuai mockup Figma.
     // 'hanya_admin' => true : menu hanya tampil untuk Admin BPBD (Relawan Posko tidak melihatnya).
