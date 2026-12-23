@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Posko;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,9 +29,18 @@ class PoskoRequest extends FormRequest
             'desa_kelurahan' => ['required', 'string', 'max:100', Rule::in($desa)],
             'penanggung_jawab' => ['required', 'string', 'max:100'],
             'kontak_penanggung_jawab' => ['nullable', 'regex:/^(\+62|0)[0-9]{9,13}$/'],
-            'kapasitas' => ['required', 'integer', 'min:1', 'max:10000'],
-            'jumlah_terisi' => ['required', 'integer', 'min:0', 'lte:kapasitas'],
+            'kapasitas' => ['required', 'integer', 'min:1', 'max:10000', $this->kapasitasCukup(...)],
         ];
+    }
+
+    /** Kapasitas tidak boleh diturunkan sampai di bawah jumlah pengungsi Aktif di posko. */
+    private function kapasitasCukup(string $attribute, mixed $value, Closure $fail): void
+    {
+        $posko = $this->route('posko');
+
+        if ($posko instanceof Posko && (int) $value < $posko->kapasitas && (int) $value < $posko->terisi_aktif) {
+            $fail('Kapasitas tidak boleh kurang dari jumlah pengungsi aktif ('.$posko->terisi_aktif.' orang).');
+        }
     }
 
     public function messages(): array
@@ -53,10 +63,6 @@ class PoskoRequest extends FormRequest
             'kapasitas.integer' => 'Kapasitas harus berupa bilangan bulat.',
             'kapasitas.min' => 'Kapasitas harus lebih dari nol.',
             'kapasitas.max' => 'Kapasitas maksimal 10000.',
-            'jumlah_terisi.required' => 'Jumlah terisi wajib diisi.',
-            'jumlah_terisi.integer' => 'Jumlah terisi harus berupa bilangan bulat.',
-            'jumlah_terisi.min' => 'Jumlah terisi tidak boleh kurang dari nol.',
-            'jumlah_terisi.lte' => 'Jumlah terisi tidak boleh melebihi kapasitas.',
         ];
     }
 }

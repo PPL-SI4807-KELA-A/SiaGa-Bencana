@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Dusk\Browser;
+use Tests\Concerns\MembuatPengungsi;
 use Tests\DuskTestCase;
 
 /**
@@ -17,14 +18,14 @@ use Tests\DuskTestCase;
  * - Relawan Posko ditolak dengan 403 pada halaman admin posko.
  * - Tamu dapat membuka halaman posko publik dan menyaring daftar.
  *
- * Partisi input: jumlah terisi <= kapasitas valid; jumlah terisi > kapasitas
- * tidak valid; desa yang dipilih harus sesuai dengan kecamatan.
+ * Partisi input: kapasitas >= jumlah pengungsi Aktif valid; kapasitas di bawah
+ * jumlah pengungsi Aktif tidak valid; desa yang dipilih harus sesuai dengan kecamatan.
  * Kondisi batas status kesiapan: 79% Siap, 80% Hampir Penuh, dan 100% Penuh.
  *
  * Method test dan partisi yang diwakili:
  * - test_admin_menambah_posko_dan_tampil_di_daftar: peran Admin dan desa sesuai kecamatan.
  * - test_status_kesiapan_batas_79_80_dan_100_persen: kondisi batas status kesiapan.
- * - test_jumlah_terisi_melebihi_kapasitas_ditolak: partisi input tidak valid.
+ * - test_kapasitas_di_bawah_jumlah_pengungsi_aktif_ditolak: partisi input tidak valid.
  * - test_posko_tidak_beroperasi_tetap_tampil_dengan_badge_di_halaman_publik: status nonoperasional.
  * - test_tamu_memfilter_posko_publik_per_kecamatan: partisi tamu dan filter publik.
  * - test_relawan_membuka_halaman_admin_posko_mendapat_403: peran Relawan ditolak.
@@ -32,6 +33,7 @@ use Tests\DuskTestCase;
 class PoskoTest extends DuskTestCase
 {
     use DatabaseMigrations;
+    use MembuatPengungsi;
 
     protected function setUp(): void
     {
@@ -61,7 +63,7 @@ class PoskoTest extends DuskTestCase
                 ->type('#penanggung_jawab', 'Petugas Dusk')
                 ->type('#kontak_penanggung_jawab', '081234567890')
                 ->type('#kapasitas', '60')
-                ->type('#jumlah_terisi', '20')
+                ->assertMissing('#jumlah_terisi')
                 ->press('Simpan')
                 ->waitForLocation('/admin/posko')
                 ->assertSee('Data posko berhasil ditambahkan.')
@@ -84,25 +86,15 @@ class PoskoTest extends DuskTestCase
         });
     }
 
-    public function test_jumlah_terisi_melebihi_kapasitas_ditolak(): void
+    public function test_kapasitas_di_bawah_jumlah_pengungsi_aktif_ditolak(): void
     {
         $this->browse(function (Browser $browser) {
             $this->login($browser, 'admin@siagabencana.test');
 
-            $browser->visitRoute('posko.create')
-                ->script("document.querySelector('#jumlah_terisi').form.noValidate = true;");
-
-            $browser->type('#nama_posko', 'Posko Dusk Melebihi Kapasitas')
-                ->type('#alamat', 'Jl. Uji No. 2')
-                ->select('#kecamatan', 'Dayeuhkolot')
-                ->waitFor('#desa_kelurahan option[value="Citeureup"]')
-                ->select('#desa_kelurahan', 'Citeureup')
-                ->type('#penanggung_jawab', 'Petugas Dusk')
-                ->type('#kapasitas', '10')
-                ->type('#jumlah_terisi', '11')
-                ->press('Simpan')
-                ->waitForText('Jumlah terisi tidak boleh melebihi kapasitas.')
-                ->assertSee('Jumlah terisi tidak boleh melebihi kapasitas.');
+            $browser->visitRoute('posko.edit', 2)
+                ->type('#kapasitas', '79')
+                ->press('Simpan Perubahan')
+                ->waitForText('Kapasitas tidak boleh kurang dari jumlah pengungsi aktif (80 orang).');
         });
     }
 
@@ -173,11 +165,11 @@ class PoskoTest extends DuskTestCase
             'penanggung_jawab' => 'Petugas Test',
             'kontak_penanggung_jawab' => null,
             'kapasitas' => $kapasitas,
-            'jumlah_terisi' => $jumlahTerisi,
             'status_operasional' => $statusOperasional,
             'is_aktif' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $this->buatPengungsi($id, $jumlahTerisi);
     }
 }
