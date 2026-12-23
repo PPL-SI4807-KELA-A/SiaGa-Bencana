@@ -33,7 +33,7 @@
             <dt class="col-sm-4">Penanggung Jawab</dt><dd class="col-sm-8">{{ $posko->penanggung_jawab }}</dd>
             <dt class="col-sm-4">Kontak Penanggung Jawab</dt><dd class="col-sm-8">{{ $posko->kontak_penanggung_jawab ?: '-' }}</dd>
             <dt class="col-sm-4">Kapasitas</dt><dd class="col-sm-8">{{ number_format($posko->kapasitas, 0, ',', '.') }}</dd>
-            <dt class="col-sm-4">Jumlah Terisi</dt><dd class="col-sm-8">{{ number_format($posko->jumlah_terisi, 0, ',', '.') }}</dd>
+            <dt class="col-sm-4">Jumlah Terisi</dt><dd class="col-sm-8">{{ number_format($posko->terisi_aktif, 0, ',', '.') }}</dd>
             <dt class="col-sm-4">Sisa Kapasitas</dt><dd class="col-sm-8">{{ number_format($posko->sisa_kapasitas, 0, ',', '.') }}</dd>
             <dt class="col-sm-4">Persentase Terisi</dt><dd class="col-sm-8">{{ $posko->persentase_terisi }}%</dd>
             <dt class="col-sm-4">Status Operasional</dt><dd class="col-sm-8">{{ $posko->status_operasional }}</dd>

@@ -14,6 +14,7 @@ class PoskoPublikController extends Controller
         $filterKecamatan = in_array($kecamatan, Posko::KECAMATAN, true) ? $kecamatan : null;
 
         $posko = Posko::query()
+            ->withCount('pengungsiAktif as terisi_aktif')
             ->where('is_aktif', true)
             ->when($filterKecamatan, fn ($query) => $query->where('kecamatan', $filterKecamatan))
             ->orderBy('status_operasional')

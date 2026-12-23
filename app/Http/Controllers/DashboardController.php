@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Posko;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +20,7 @@ class DashboardController extends Controller
         $posko = null;
 
         if (! $admin && $user->posko_id && Schema::hasTable('posko')) {
-            $posko = Posko::query()->find($user->posko_id);
+            $posko = Posko::query()->withCount('pengungsiAktif as terisi_aktif')->find($user->posko_id);
         }
 
         if (! $admin && ! $posko) {
@@ -49,7 +48,7 @@ class DashboardController extends Controller
     {
         $poskoAktif = [];
         if (Schema::hasTable('posko')) {
-            $poskoAktif = Posko::query()->where('is_aktif', true)->get();
+            $poskoAktif = Posko::query()->withCount('pengungsiAktif as terisi_aktif')->where('is_aktif', true)->get();
         }
 
         $rincianKesiapan = collect(Posko::STATUS_KESIAPAN)
@@ -78,7 +77,7 @@ class DashboardController extends Controller
         $namaPosko = $posko->nama_posko;
 
         return [
-            $this->kartu('Posko saya', $posko->nama_posko, $posko->jumlah_terisi.' dari '.$posko->kapasitas.' orang terisi', null, [], [
+            $this->kartu('Posko saya', $posko->nama_posko, $posko->terisi_aktif.' dari '.$posko->kapasitas.' orang terisi', null, [], [
                 'status' => $posko->status_kesiapan,
                 'warna' => Posko::WARNA_STATUS_KESIAPAN[$posko->status_kesiapan] ?? 'bg-secondary',
             ]),
@@ -95,21 +94,24 @@ class DashboardController extends Controller
     {
         $poskoTersedia = Schema::hasTable('posko');
         $poskoHampirPenuh = $poskoTersedia
+            // Dibungkus subquery karena PostgreSQL tidak menerima alias withCount di WHERE.
             ? Posko::query()
-                ->where('is_aktif', true)
-                ->where('status_operasional', 'Beroperasi')
-                ->where('kapasitas', '>', 0)
-                ->where(function (EloquentBuilder $query): void {
-                    $query->whereColumn('jumlah_terisi', '>=', 'kapasitas')
-                        ->orWhereRaw('jumlah_terisi * 100 >= 80 * kapasitas');
-                })
-                ->orderByRaw('(jumlah_terisi * 1.0) / NULLIF(kapasitas, 0) DESC')
+                ->fromSub(
+                    Posko::query()
+                        ->withCount('pengungsiAktif as terisi_aktif')
+                        ->where('is_aktif', true)
+                        ->where('status_operasional', 'Beroperasi')
+                        ->where('kapasitas', '>', 0),
+                    'posko'
+                )
+                ->whereRaw('terisi_aktif * 100 >= 80 * kapasitas')
+                ->orderByRaw('(terisi_aktif * 1.0) / NULLIF(kapasitas, 0) DESC')
                 ->limit(5)
-                ->get(['nama_posko', 'jumlah_terisi', 'kapasitas', 'status_operasional'])
+                ->get(['nama_posko', 'terisi_aktif', 'kapasitas', 'status_operasional'])
                 ->map(fn (Posko $posko): array => [
                     'cells' => [
                         ['text' => $posko->nama_posko],
-                        ['text' => $posko->jumlah_terisi.' / '.$posko->kapasitas],
+                        ['text' => $posko->terisi_aktif.' / '.$posko->kapasitas],
                         [
                             'text' => $posko->status_kesiapan,
                             'badge' => Posko::WARNA_STATUS_KESIAPAN[$posko->status_kesiapan],

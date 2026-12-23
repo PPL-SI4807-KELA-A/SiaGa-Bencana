@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Posko extends Model
 {
@@ -30,27 +31,44 @@ class Posko extends Model
         'penanggung_jawab',
         'kontak_penanggung_jawab',
         'kapasitas',
-        'jumlah_terisi',
     ];
 
     protected function casts(): array
     {
         return [
             'kapasitas' => 'integer',
-            'jumlah_terisi' => 'integer',
             'is_aktif' => 'boolean',
         ];
     }
 
+    public function pengungsi(): HasMany
+    {
+        return $this->hasMany(Pengungsi::class, 'posko_id');
+    }
+
+    public function pengungsiAktif(): HasMany
+    {
+        return $this->pengungsi()->where('status', 'Aktif');
+    }
+
+    /**
+     * Jumlah terisi dihitung dari pengungsi berstatus Aktif, bukan kolom jumlah_terisi.
+     * Muat dengan withCount('pengungsiAktif as terisi_aktif') agar tidak N+1.
+     */
+    protected function terisiAktif(): Attribute
+    {
+        return Attribute::get(fn ($value) => (int) ($value ?? $this->pengungsiAktif()->count()));
+    }
+
     protected function sisaKapasitas(): Attribute
     {
-        return Attribute::get(fn () => max(0, $this->kapasitas - $this->jumlah_terisi));
+        return Attribute::get(fn () => max(0, $this->kapasitas - $this->terisi_aktif));
     }
 
     protected function persentaseTerisi(): Attribute
     {
         return Attribute::get(fn () => $this->kapasitas > 0
-            ? (int) round(($this->jumlah_terisi / $this->kapasitas) * 100)
+            ? (int) round(($this->terisi_aktif / $this->kapasitas) * 100)
             : 0);
     }
 
@@ -61,11 +79,11 @@ class Posko extends Model
                 return 'Tidak Beroperasi';
             }
 
-            if ($this->kapasitas > 0 && $this->jumlah_terisi >= $this->kapasitas) {
+            if ($this->kapasitas > 0 && $this->terisi_aktif >= $this->kapasitas) {
                 return 'Penuh';
             }
 
-            if ($this->kapasitas > 0 && $this->jumlah_terisi * 100 >= 80 * $this->kapasitas) {
+            if ($this->kapasitas > 0 && $this->terisi_aktif * 100 >= 80 * $this->kapasitas) {
                 return 'Hampir Penuh';
             }
 
