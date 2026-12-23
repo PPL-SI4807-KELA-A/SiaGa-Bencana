@@ -316,10 +316,12 @@ $badgeVerifikasi = $adalahAdmin
             </div>
             <div class="d-flex align-items-center gap-3">
                 @if ($adalahAdmin)
-                    <button type="button" class="icon-btn" aria-label="Notifikasi">
-                        <i class="bi bi-bell"></i>
-                        <span class="dot">{{ $badgeVerifikasi }}</span>
-                    </button>
+                    <a href="{{ route('verifikasi-laporan.index') }}" class="icon-btn text-decoration-none" aria-label="Notifikasi laporan menunggu verifikasi">
+    <i class="bi bi-bell"></i>
+    @isset($badgeVerifikasi)
+        <span class="dot">{{ $badgeVerifikasi }}</span>
+    @endisset
+</a>
                 @endif
                 @auth
                     <div class="avatar">{{ $inisial }}</div>
