@@ -3,7 +3,7 @@
 @section('title', 'Antrean Tindak Lanjut Permintaan')
 @section('judul', 'Antrean Tindak Lanjut Permintaan')
 @section('subjudul', 'Permintaan dengan prioritas tertinggi ditampilkan lebih dahulu.')
-@section('menu_aktif', 'mendesak')
+@section('menu_aktif', 'tindaklanjut')
 
 @section('content')
 <div class="container-fluid px-0">
