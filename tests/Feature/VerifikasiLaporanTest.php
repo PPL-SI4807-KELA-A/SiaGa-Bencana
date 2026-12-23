@@ -350,4 +350,18 @@ class VerifikasiLaporanTest extends TestCase
         $this->post(route('verifikasi-laporan.store', $laporan), ['hasil' => 'Terverifikasi']);
         $this->assertDatabaseCount('verifikasi_laporan', 0);
     }
+    public function test_badge_sidebar_sesuai_jumlah_laporan_menunggu(): void
+{
+    $admin = User::factory()->create();
+
+    $this->actingAs($admin)->get(route('dasbor'))->assertOk()->assertDontSee('class="nav-badge"', false);
+
+    $this->laporan('LAP-2611-0001');
+    $this->laporan('LAP-2611-0002');
+    $this->verifikasi($this->laporan('LAP-2611-0003'));
+
+    $this->actingAs($admin)->get(route('dasbor'))
+        ->assertOk()
+        ->assertSee('<span class="nav-badge">2</span>', false);
+}
 }
