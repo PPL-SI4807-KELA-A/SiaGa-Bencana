@@ -3,19 +3,31 @@
 namespace Tests\Unit;
 
 use App\Models\Posko;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\Concerns\MembuatPengungsi;
+use Tests\TestCase;
 
 class PoskoStatusKesiapanTest extends TestCase
 {
+    use MembuatPengungsi;
+    use RefreshDatabase;
+
     #[DataProvider('statusCases')]
     public function test_status_kesiapan_matches_capacity_boundaries(int $capacity, int $occupied, string $operationalStatus, string $expected): void
     {
         $posko = new Posko([
+            'nama_posko' => 'Posko Uji Kesiapan',
+            'alamat' => 'Jalan Uji',
+            'desa_kelurahan' => 'Bojongsoang',
+            'kecamatan' => 'Bojongsoang',
+            'penanggung_jawab' => 'Petugas Uji',
             'kapasitas' => $capacity,
-            'jumlah_terisi' => $occupied,
         ]);
         $posko->status_operasional = $operationalStatus;
+        $posko->save();
+        $this->buatPengungsi($posko->id, $occupied);
+        $this->buatPengungsi($posko->id, $capacity, 'Kembali ke Rumah');
 
         $this->assertSame($expected, $posko->status_kesiapan);
     }

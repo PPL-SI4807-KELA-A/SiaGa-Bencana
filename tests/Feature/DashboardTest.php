@@ -7,10 +7,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\MembuatPengungsi;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
+    use MembuatPengungsi;
     use RefreshDatabase;
 
     public function test_guest_is_redirected_to_login(): void
@@ -36,7 +38,7 @@ class DashboardTest extends TestCase
             ->assertSee('Data terkini per 29/11/2026 12:00')
             ->assertSee('data-metric="wilayah-terdampak" data-value="2"', false)
             ->assertSee('data-metric="posko-aktif" data-value="2"', false)
-            ->assertSee('data-metric="pengungsi-aktif" data-value="1"', false)
+            ->assertSee('data-metric="pengungsi-aktif" data-value="17"', false)
             ->assertSee('data-metric="permintaan-diajukan" data-value="1"', false)
             ->assertSee('data-metric="stok-menipis" data-value="1"', false)
             ->assertSee('data-metric="laporan-kejadian-7-hari-terakhir" data-value="1"', false);
@@ -54,10 +56,7 @@ class DashboardTest extends TestCase
     {
         $poskoSendiri = $this->buatPosko('Posko Bojongsoang', 2, 10, true);
         $this->buatPosko('Posko Dayeuhkolot', 7, 20, true);
-        DB::table('pengungsi')->insert([
-            $this->pengungsi($poskoSendiri, 'Aktif'),
-            $this->pengungsi(2, 'Aktif'),
-        ]);
+        $this->buatPengungsi($poskoSendiri, 3, 'Kembali ke Rumah');
         DB::table('stok_poskos')->insert([
             $this->stok($poskoSendiri, 2, 3),
             $this->stok(2, 1, 0),
@@ -71,7 +70,7 @@ class DashboardTest extends TestCase
         $this->actingAs($relawan)->get(route('dasbor'))
             ->assertOk()->assertSee('Posko Bojongsoang')->assertDontSee('Posko Dayeuhkolot')
             ->assertSee('2 dari 10 orang terisi')
-            ->assertSee('data-metric="pengungsi-aktif-di-posko-ini" data-value="1"', false)
+            ->assertSee('data-metric="pengungsi-aktif-di-posko-ini" data-value="2"', false)
             ->assertSee('data-metric="stok-menipis-di-posko-ini" data-value="1"', false)
             ->assertSee('data-metric="permintaan-diajukan-untuk-posko-ini" data-value="1"', false);
     }
@@ -101,7 +100,8 @@ class DashboardTest extends TestCase
 
     public function test_admin_sees_nearly_full_and_full_posko_but_not_ready_posko(): void
     {
-        $this->buatPosko('Posko Siap Uji', 10, 20, true);
+        $poskoSiap = $this->buatPosko('Posko Siap Uji', 10, 20, true);
+        $this->buatPengungsi($poskoSiap, 10, 'Pindah Posko');
         $this->buatPosko('Posko Hampir Penuh Uji', 16, 20, true);
         $this->buatPosko('Posko Penuh Uji', 20, 20, true);
 
@@ -238,7 +238,7 @@ class DashboardTest extends TestCase
 
     private function isiDataDasbor(): void
     {
-        $this->buatPosko('Posko Siap', 0, 20, true);
+        $poskoSiap = $this->buatPosko('Posko Siap', 1, 20, true);
         $this->buatPosko('Posko Hampir Penuh', 16, 20, true);
         $this->buatPosko('Posko Nonaktif', 0, 20, false);
 
@@ -247,10 +247,7 @@ class DashboardTest extends TestCase
             ['desa_kelurahan' => 'Desa Tanggap', 'kecamatan' => 'Dayeuhkolot', 'tanggal_kejadian' => '2026-11-28', 'jumlah_kk_terdampak' => 12, 'status_penanganan' => 'Tanggap Darurat', 'created_at' => now(), 'updated_at' => now()],
             ['desa_kelurahan' => 'Desa Pulih', 'kecamatan' => 'Bojongsoang', 'tanggal_kejadian' => '2026-11-27', 'jumlah_kk_terdampak' => 5, 'status_penanganan' => 'Pemulihan', 'created_at' => now(), 'updated_at' => now()],
         ]);
-        DB::table('pengungsi')->insert([
-            $this->pengungsi(1, 'Aktif'),
-            $this->pengungsi(1, 'Kembali ke Rumah'),
-        ]);
+        $this->buatPengungsi($poskoSiap, 1, 'Kembali ke Rumah');
         DB::table('stok_poskos')->insert([
             $this->stok(1, 2, 3),
             $this->stok(2, 5, 2),
@@ -267,28 +264,21 @@ class DashboardTest extends TestCase
 
     private function buatPosko(string $nama, int $terisi, int $kapasitas, bool $aktif): int
     {
-        return DB::table('posko')->insertGetId([
+        $poskoId = DB::table('posko')->insertGetId([
             'nama_posko' => $nama,
             'alamat' => 'Jalan Uji',
             'desa_kelurahan' => 'Desa Uji',
             'kecamatan' => 'Bojongsoang',
             'penanggung_jawab' => 'Petugas Uji',
             'kapasitas' => $kapasitas,
-            'jumlah_terisi' => $terisi,
             'status_operasional' => 'Beroperasi',
             'is_aktif' => $aktif,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-    }
+        $this->buatPengungsi($poskoId, $terisi);
 
-    private function pengungsi(int $poskoId, string $status): array
-    {
-        return [
-            'posko_id' => $poskoId, 'nama' => 'Warga Uji', 'jenis_kelamin' => 'Perempuan',
-            'kelompok_usia' => 'Dewasa', 'alamat_asal' => 'Alamat Uji', 'status' => $status,
-            'created_at' => now(), 'updated_at' => now(),
-        ];
+        return $poskoId;
     }
 
     private function stok(int $poskoId, int $jumlah, int $minimum, string $namaBarang = 'Air Mineral'): array

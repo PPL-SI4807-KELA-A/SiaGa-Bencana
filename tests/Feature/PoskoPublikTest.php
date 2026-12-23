@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Posko;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MembuatPengungsi;
 use Tests\TestCase;
 
 class PoskoPublikTest extends TestCase
 {
+    use MembuatPengungsi;
     use RefreshDatabase;
 
     public function test_public_page_is_accessible_and_lists_active_posko_without_contact_person_data(): void
@@ -38,6 +40,19 @@ class PoskoPublikTest extends TestCase
             ->assertDontSee('Penanggung Rahasia Uji')
             ->assertDontSee('081299998888')
             ->assertSee('Sedang tidak menerima pengungsi.');
+    }
+
+    public function test_public_page_counts_only_active_evacuees_as_occupied(): void
+    {
+        $posko = Posko::create($this->validData());
+        $this->buatPengungsi($posko->id, 40);
+        $this->buatPengungsi($posko->id, 5, 'Kembali ke Rumah');
+
+        $this->get(route('posko.publik'))
+            ->assertOk()
+            ->assertSee('Sisa 10 dari 50 tempat')
+            ->assertSee('80%')
+            ->assertSee('Hampir Penuh');
     }
 
     public function test_public_filter_returns_only_matching_district_and_ignores_invalid_value(): void
@@ -86,7 +101,6 @@ class PoskoPublikTest extends TestCase
             'penanggung_jawab' => 'Nama PIC Internal',
             'kontak_penanggung_jawab' => '081234567890',
             'kapasitas' => 50,
-            'jumlah_terisi' => 40,
         ], $overrides);
     }
 }

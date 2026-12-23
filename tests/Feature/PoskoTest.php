@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pengungsi;
 use App\Models\Posko;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MembuatPengungsi;
 use Tests\TestCase;
 
 class PoskoTest extends TestCase
 {
+    use MembuatPengungsi;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -53,7 +56,7 @@ class PoskoTest extends TestCase
             ->assertRedirect(route('posko.create'))
             ->assertSessionHasErrors([
                 'nama_posko', 'alamat', 'desa_kelurahan', 'kecamatan',
-                'penanggung_jawab', 'kapasitas', 'jumlah_terisi',
+                'penanggung_jawab', 'kapasitas',
             ]);
     }
 
@@ -68,12 +71,15 @@ class PoskoTest extends TestCase
         $this->post(route('posko.store'), $nonIntegerCapacity)->assertSessionHasErrors('kapasitas');
     }
 
-    public function test_occupied_count_cannot_exceed_capacity(): void
+    public function test_occupied_count_is_not_a_form_input_and_submitted_value_is_ignored(): void
     {
-        $data = $this->validData();
-        $data['jumlah_terisi'] = 51;
+        $this->get(route('posko.create'))->assertOk()->assertDontSee('name="jumlah_terisi"', false);
 
-        $this->post(route('posko.store'), $data)->assertSessionHasErrors('jumlah_terisi');
+        $this->post(route('posko.store'), $this->validData() + ['jumlah_terisi' => 45])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, Posko::query()->sole()->terisi_aktif);
+        $this->assertDatabaseHas('posko', ['jumlah_terisi' => 0]);
     }
 
     public function test_posko_name_must_be_unique_but_can_remain_unchanged_on_update(): void
@@ -100,11 +106,15 @@ class PoskoTest extends TestCase
     public function test_detail_page_shows_posko_and_remaining_capacity_and_unknown_id_is_404(): void
     {
         $posko = Posko::create($this->validData());
+        $this->buatPengungsi($posko->id, 13);
+        $this->buatPengungsi($posko->id, 4, 'Pindah Posko');
 
         $this->get(route('posko.show', $posko))
             ->assertOk()
             ->assertSee($posko->nama_posko)
-            ->assertSee('10');
+            ->assertSee('<dd class="col-sm-8">13</dd>', false)
+            ->assertSee('<dd class="col-sm-8">37</dd>', false)
+            ->assertSee('26%');
 
         $this->get(route('posko.show', 999999))->assertNotFound();
     }
@@ -113,7 +123,6 @@ class PoskoTest extends TestCase
     {
         $posko = Posko::create($this->validData());
         $updated = $this->validData();
-        $updated['jumlah_terisi'] = 45;
         $updated['kapasitas'] = 60;
 
         $this->put(route('posko.update', $posko), $updated)
@@ -123,20 +132,22 @@ class PoskoTest extends TestCase
         $this->assertDatabaseHas('posko', [
             'id' => $posko->id,
             'kapasitas' => 60,
-            'jumlah_terisi' => 45,
         ]);
     }
 
     public function test_capacity_cannot_be_reduced_below_occupied_count(): void
     {
-        $data = $this->validData();
-        $data['jumlah_terisi'] = 40;
-        $posko = Posko::create($data);
-        $updated = $data;
-        $updated['kapasitas'] = 39;
+        $posko = Posko::create($this->validData());
+        $this->buatPengungsi($posko->id, 40);
+        $updated = $this->validData();
 
+        $updated['kapasitas'] = 39;
         $this->put(route('posko.update', $posko), $updated)
-            ->assertSessionHasErrors('jumlah_terisi');
+            ->assertSessionHasErrors('kapasitas');
+
+        $updated['kapasitas'] = 40;
+        $this->put(route('posko.update', $posko), $updated)
+            ->assertSessionHasNoErrors();
     }
 
     public function test_destroy_route_is_not_registered_and_record_remains(): void
@@ -154,8 +165,8 @@ class PoskoTest extends TestCase
         $posko = Posko::create(array_merge($this->validData(), [
             'nama_posko' => 'Posko Badge Uji',
             'kapasitas' => 50,
-            'jumlah_terisi' => 40,
         ]));
+        $this->buatPengungsi($posko->id, 40);
 
         $this->get(route('posko.index'))
             ->assertOk()
@@ -164,6 +175,11 @@ class PoskoTest extends TestCase
         $this->get(route('posko.show', $posko))
             ->assertOk()
             ->assertSee('Hampir Penuh');
+
+        $info = Pengungsi::infoPosko($posko->id);
+        $this->assertSame($info['terisi'], $posko->terisi_aktif);
+        $this->assertSame($info['sisa'], $posko->sisa_kapasitas);
+        $this->assertSame($info['label'], $posko->status_kesiapan);
     }
 
     public function test_operational_status_can_be_toggled_in_both_directions(): void
@@ -219,7 +235,6 @@ class PoskoTest extends TestCase
             'penanggung_jawab' => 'Siti Rahmawati',
             'kontak_penanggung_jawab' => '081234567890',
             'kapasitas' => 50,
-            'jumlah_terisi' => 40,
         ];
     }
 }
